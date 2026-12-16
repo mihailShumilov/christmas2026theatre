@@ -27,7 +27,10 @@ light/
   video-pulses.yaml      22 видео-сегмента, 270 пульсов контрового
   dmx/                   программа света: код, приборы, шоу, карточка сигналов, инструкция оператора
 sound/                   описание музыки, SFX и озвучки (ElevenLabs → Logic)
-video/                   описание видео для проектора: окна (сц. 2 и 9), творение (сц. 3), сцена 8
+video/                   видео для проектора
+  *.md                   описания: окна (сц. 2 и 9), творение (сц. 3), сцена 8
+  clips/                 22 ролика 1920×1080 без звука: okno_01…08 (сц. 2), s9_okno_1…8 (сц. 9), scena3_*, scena8_1…4
+  previews/              превью с голосами для проверки: scena3_*, scena8_*, scena9_vse_okna
 timing/                  данные таймлайна (снимок с Mac, ~/Downloads/theatre-voice/)
   timeline.csv           реплики: n, scene, speaker, remark, start, slot, text
   fx.json                музыка S01–S17 и переходы T1_2…T9_10 с привязками
@@ -48,7 +51,7 @@ org/                     организация: подарки детям, гр
 - **Полные стемы** (`stems/v2/*.wav`, `dialogue_key.wav`, «29 Музика», «30 Спецефекти», «31 Саб») — по 200–460 МБ, больше лимита GitHub (100 МБ на файл). Пересобираются из `audio/lines`, `audio/fx` и `timing/` скриптом `tools/rebuild_mix.py`.
 - **Проект Logic** и бэкапы `backup_v*` — остаются на Mac в `~/Downloads/theatre-voice/`.
 - **Ключ ElevenLabs** — никогда не коммитится (`.gitignore`).
-- **Видеоролики** (`okno_*.mp4`, `s9_okno_*.mp4`, `scena3_*.mp4`, `scena8_*.mp4`) — ещё не добавлены.
+- **Сборки видео на весь спектакль** (`spektakl_*.mp4`, 300–700 МБ) и превью `scena2_vse_okna_preview` (102 МБ), `scena9_vse_okna_preview_1` (119 МБ) — больше лимита GitHub; остаются на Mac в `~/Downloads/`. Устаревшие версии (`scena8_hrest*`, `scena8_nadiya*`, `preview_01/02_*`) не перенесены.
 
 ## Соответствие путям в проекте claude.ai
 | Было (`claude/…`) | Стало |
