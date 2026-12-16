@@ -40,10 +40,12 @@ light/
     shows/christmas_tc/effects.yaml «живые» эффекты по смыслу сцен
     shows/christmas_tc/positions.yaml позиции луча и головы (aim ИМЯ перезаписывает)
     shows/christmas_tc/data/        копия timeline.csv, fx.json, fx2.json + line_ends.csv (концы реплик по звуку)
+                                    + voice_env.json (громкость голоса и музыки для «эквалайзера» контрового)
     shows/christmas_2026.py         старый ручной вариант (GO по сигналам, ред. 1) — архив
     docs/               инструкция оператора, карточка, карты каналов
 ```
 Звук и таймлайн берутся из `~/Downloads/theatre-voice/` на Mac (если нет — копия в `shows/christmas_tc/data/`).
-Если звук переделали: `python shows/christmas_tc.py build` (концы реплик), `check`, закоммитить `data/`.
+Если звук переделали: `python shows/christmas_tc.py build` (концы реплик и громкость для эквалайзера; нужен numpy,
+файлы берутся из `~/Downloads/theatre-voice` или из `audio/` репозитория), `check`, закоммитить `data/`.
 
 Логи показов (`shows/christmas_tc/logs/`) в git не попадают.

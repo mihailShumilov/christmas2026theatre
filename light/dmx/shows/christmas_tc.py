@@ -18,7 +18,7 @@
     python shows/christmas_tc.py check        — привязки → время, предупреждения
     python shows/christmas_tc.py sheet        — карточка сигналов (docs/christmas_tc_sheet.md)
     python shows/christmas_tc.py at 21:05     — что горит в этот момент
-    python shows/christmas_tc.py build        — пересчитать концы реплик по stems/lines (после правки звука)
+    python shows/christmas_tc.py build        — пересчитать концы реплик и громкость голоса (эквалайзер) по stems/lines
 
 Команды в шоу (набрать и Enter):
   Часы фонограммы (основной режим):
@@ -596,13 +596,26 @@ def blend(a: dict, b: dict, p: float) -> dict:
     return out
 
 
+def face_light(face, lvl, col, white):
+    """Michael 16.12 (репетиция): в кімнаті плохо видно лица. Когда актёры играют (уровень ≥ from),
+    фронт поднимается: lvl + (1 − lvl) × lift, и цвет чуть белее. Ниже from − 0,1 — как в сигналах."""
+    a = float(face.get("from", 0.3))
+    k = max(0.0, min(1.0, (lvl - (a - 0.1)) / 0.1))
+    lvl2 = lvl + (1 - lvl) * float(face.get("lift", 0.6)) * k
+    w = float(face.get("white", 0.25)) * k
+    return lvl2, {c: col.get(c, 0) + (white.get(c, 0) - col.get(c, 0)) * w for c in set(col) | set(white)}
+
+
 def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
     """Логическое состояние → сцена dmxlight (HTP по приборам)."""
     contrib = {}
+    face = show.map.get("face") or {}
     for g, fixtures in show.map["groups"].items():
         if g not in st:
             continue
         lvl, col = st[g]
+        if g in face.get("groups", []):
+            lvl, col = face_light(face, lvl, col, show.palettes["WHITE"])
         for fx, w in fixtures.items():
             contrib.setdefault(fx, []).append((lvl * w, col))
     scene = {}
@@ -675,10 +688,61 @@ class Video:
                               "colors": colors, "base": float(sg.get("base", 20)) / 100,
                               "peak": float(sg.get("peak", 60)) / 100, "acc": acc, "acc_t": [a[0] for a in acc]})
         self.segs.sort(key=lambda x: x["t0"])
+        self._load_eq(raw)
         for a, b in zip(self.segs, self.segs[1:]):
             if b["t0"] < a["t1"] - 0.05:
                 show.warnings.append(f"{a['id']} и {b['id']}: видео-сегменты накладываются — {a['id']} обрезан")
                 a["t1"] = b["t0"]
+
+    def _load_eq(self, raw):
+        """«Эквалайзер» (Michael 16.12): уровень контрового идёт за громкостью голоса (и музыки в сц. 3).
+        data/voice_env.json — dB по кадрам 40 мс (build). Здесь: нормировка по сегменту, сглаживание."""
+        eqc = self.cfg.get("eq") or {}
+        path = os.path.join(DIR, "data", "voice_env.json")
+        if not eqc or not os.path.exists(path):
+            if eqc:
+                self.show.warnings.append("нет data/voice_env.json — эквалайзер выключен (python shows/christmas_tc.py build)")
+            return
+        with open(path, encoding="utf-8") as f:
+            env = json.load(f)
+        fps = float(env.get("fps", 25))
+        refs = {sg["id"]: float(sg["start"]) for sg in raw.get("segments", [])}
+        dt = 1 / fps
+        ka = 1 - math.exp(-dt / float(eqc.get("attack", 0.05)))
+        kr = 1 - math.exp(-dt / float(eqc.get("release", 0.25)))
+
+        def norm(db):
+            voiced = sorted(x for x in db if x > -60)
+            if len(voiced) < 5:
+                return [0.0] * len(db)
+            lo = voiced[int(len(voiced) * float(eqc.get("floor_pct", 15)) / 100)]
+            hi = voiced[min(len(voiced) - 1, int(len(voiced) * float(eqc.get("ceil_pct", 97)) / 100))]
+            g = float(eqc.get("gamma", 1.3))
+            return [0.0 if x <= -60 else max(0.0, min(1.0, (x - lo) / max(1.0, hi - lo))) ** g for x in db]
+        for sg in self.segs:
+            e = env.get("segments", {}).get(sg["id"])
+            if not e:
+                continue
+            v = norm(e["db"])
+            if "db_music" in e:
+                mw = float(eqc.get("music", 0.8))
+                v = [max(a, mw * b) for a, b in zip(v, norm(e["db_music"]))]
+            sm, y = [], 0.0
+            for x in v:
+                y += (x - y) * (ka if x > y else kr)
+                sm.append(y)
+            shift = sg["t0"] - refs.get(sg["id"], sg["t0"])
+            sg["eq"] = {"t0": float(e["t0"]) + shift - float(self.cfg.get("lead", 0.04)), "fps": fps, "v": sm}
+
+    def eq_level(self, sg, t):
+        e = sg.get("eq")
+        if not e:
+            return None
+        f = (t - e["t0"]) * e["fps"]
+        i = int(math.floor(f))
+        if i < 0 or i + 1 >= len(e["v"]):
+            return 0.0
+        return e["v"][i] + (e["v"][i + 1] - e["v"][i]) * (f - i)
 
     def color(self, sg, x):
         """Цвет на x секунд от начала клипа; смена — плавно за color_fade."""
@@ -716,7 +780,13 @@ class Video:
                 col = self.color(sg, x)
                 if chained and x < float(self.cfg.get("color_fade", 1.5)):
                     col = _mixc(self.color(prev, prev["t1"] - prev["t0"]), col, x / float(self.cfg.get("color_fade", 1.5)))
-                lvl = sg["base"] + (sg["peak"] - sg["base"]) * self.pulse(sg, t) * gain
+                eqv = self.eq_level(sg, t)
+                if eqv is None:
+                    mix = self.pulse(sg, t)
+                else:            # эквалайзер: громкость + ударные слова сверху
+                    eqc = self.cfg["eq"]
+                    mix = min(1.0, float(eqc.get("eq", 0.75)) * eqv + float(eqc.get("accent", 0.5)) * self.pulse(sg, t))
+                lvl = sg["base"] + (sg["peak"] - sg["base"]) * mix * gain
                 return sg, env, min(1.0, max(0.0, lvl)), col
             if sg["t0"] > t:
                 break
@@ -1397,9 +1467,119 @@ def build_line_ends():
     print(f"Записано: {out}; по звуку {len(ends)} реплик, по slot: {miss}")
 
 
+def _read_wav_mono(fn):
+    import wave
+    import numpy as np
+    w = wave.open(fn)
+    sw, ch, sr, raw = w.getsampwidth(), w.getnchannels(), w.getframerate(), w.readframes(w.getnframes())
+    if sw == 2:
+        a = np.frombuffer(raw, "<i2").astype(np.float32) / 32768
+    elif sw == 3:
+        b = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(np.int32)
+        a = (((b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)) << 8) >> 8).astype(np.float32) / 8388608
+    else:
+        a = np.frombuffer(raw, "<f4")
+    return a.reshape(-1, ch).mean(1), sr
+
+
+def build_voice_env(stems=None):
+    """«Эквалайзер» контрового (Michael 16.12): громкость голоса по кадрам 40 мс для видео-сегментов
+    из video.eq.segments. Голос = сумма файлов реплик (stems/lines), каждый с позиции start − 0,05 с.
+    → shows/christmas_tc/data/voice_env.json (dB на кадр; нормировка и сглаживание — в шоу)."""
+    import fnmatch
+    import glob
+    import re
+    import numpy as np
+    with open(os.path.join(DIR, "rig_map.yaml"), encoding="utf-8") as f:
+        m = yaml.safe_load(f)
+    stems = os.path.expanduser(stems or m["data"].get("stems", "~/Downloads/theatre-voice/stems/lines"))
+    if not os.path.isdir(stems):
+        repo_lines = os.path.join(HERE, "..", "..", "..", "audio", "lines")
+        stems = repo_lines if os.path.isdir(repo_lines) else stems
+    tl = os.path.expanduser(m["data"]["timeline"])
+    if not os.path.exists(tl):
+        tl = os.path.join(DIR, "data", "timeline.csv")
+    starts = {}
+    with open(tl, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            starts[int(r["n"])] = float(r["start"])
+    vfile = os.path.join(DIR, m.get("files", {}).get("video", "video_pulses.yaml"))
+    with open(vfile, encoding="utf-8") as f:
+        segs = yaml.safe_load(f)["segments"]
+    eqc = m["video"].get("eq", {})
+    pats = eqc.get("segments", []) + eqc.get("music_segments", [])
+    fps = 25
+    # музыка (сцена 3 «Творення»: свет за текстом И музыкой) — файлы S../T.. и их время из fx.json
+    mdir = os.path.expanduser(m["data"].get("music_audio", "~/Downloads/theatre-voice/fx/music2"))
+    if not os.path.isdir(mdir):
+        mdir = os.path.join(HERE, "..", "..", "..", "audio", "fx", "music2")
+    show = Show()
+    music = []
+    for mid, mt in show.music.items():
+        fn = os.path.join(mdir, f"{mid}.wav")
+        if os.path.exists(fn):
+            try:
+                music.append((show._ref_time(mt), fn, mid))
+            except KeyError:
+                pass
+    files = {}
+    for fn in glob.glob(os.path.join(stems, "*", "*.wav")):
+        mm = re.match(r"(\d+)", os.path.basename(fn))
+        if mm and int(mm.group(1)) in starts:
+            files.setdefault(int(mm.group(1)), []).append(fn)
+    out = {"fps": fps, "note": "dB (RMS 40 мс) суммы голосов; t0 — время начала кадров по таймлайну", "segments": {}}
+    for sg in segs:
+        if not any(fnmatch.fnmatch(sg["id"], p) for p in pats):
+            continue
+        t0, t1 = float(sg["start"]) - 1.0, float(sg["end"]) + 1.0
+        sr = 48000
+        buf = np.zeros(int((t1 - t0) * sr), np.float32)
+        used = []
+        for n, fns in files.items():
+            for fn in fns:
+                a, sr_f = _read_wav_mono(fn)
+                if sr_f != sr:
+                    continue
+                a0 = starts[n] - 0.05
+                if a0 > t1 or a0 + len(a) / sr < t0:
+                    continue
+                i0 = int(round((a0 - t0) * sr))
+                j0, j1 = max(0, -i0), min(len(a), len(buf) - i0)
+                if j1 > j0:
+                    buf[i0 + j0:i0 + j1] += a[j0:j1]
+                    used.append(n)
+        win = sr // fps
+        k = len(buf) // win
+
+        def to_db(x):
+            rms = np.sqrt((x[:k * win].reshape(k, win) ** 2).mean(1) + 1e-10)
+            return [round(float(v), 1) for v in np.maximum(-80, 20 * np.log10(rms))]
+        rec = {"t0": round(t0, 3), "lines": sorted(set(used)), "db": to_db(buf)}
+        if any(fnmatch.fnmatch(sg["id"], p) for p in eqc.get("music_segments", [])):
+            mb = np.zeros_like(buf)
+            mus = []
+            for mt0, fn, mid in music:
+                a, sr_f = _read_wav_mono(fn)
+                if sr_f != sr or mt0 > t1 or mt0 + len(a) / sr < t0:
+                    continue
+                i0 = int(round((mt0 - t0) * sr))
+                j0, j1 = max(0, -i0), min(len(a), len(mb) - i0)
+                if j1 > j0:
+                    mb[i0 + j0:i0 + j1] += a[j0:j1]
+                    mus.append(mid)
+            rec["music"], rec["db_music"] = mus, to_db(mb)
+        out["segments"][sg["id"]] = rec
+        print(f"  {sg['id']}: {k} кадров, реплики {rec['lines']}" + (f", музыка {rec.get('music')}" if "music" in rec else ""))
+    path = os.path.join(DIR, "data", "voice_env.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("Записано:", path)
+
+
 def _cli():
     if len(sys.argv) > 1 and sys.argv[1] == "build":
         build_line_ends()
+        build_voice_env()
         return
     show = Show()
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
@@ -1419,6 +1599,7 @@ def _cli():
             inside = [c["id"] for c in show.timed if sg["t0"] < c["time"] < sg["t1"]
                       and any(g in c["state"] for g in ("BACK",) + tuple(show.map["video"]["owns"]))]
             print(f"  {sg['id']:10} {fmt(sg['t0'])}–{fmt(sg['t1'])}  пульсов {len(sg['acc']):3}"
+                  + ("  эквалайзер" if sg.get("eq") else "")
                   + (f"  (сигналы внутри меняют BACK: {', '.join(inside)} — сработают после клипа)" if inside else ""))
         hd = show.map["spot_head"].get("fixture") or "НЕТ (только подсказки оператору)"
         print(f"\nГолова в зал (SPOT): прибор {hd}; включений {len(show.spot_lit)}; переезды в темноте:")
