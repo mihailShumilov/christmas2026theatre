@@ -1,0 +1,66 @@
+{
+ "positive_global_styles": [
+  "children's choir",
+  "bright angelic children's voices",
+  "joyful Christmas carol",
+  "major key",
+  "light orchestra with harp, celesta and bells",
+  "western contemporary Christian Christmas",
+  "clear Ukrainian lyrics",
+  "high pure treble voices"
+ ],
+ "negative_global_styles": [
+  "Orthodox chant",
+  "Byzantine chant",
+  "liturgical drone",
+  "adult choir",
+  "male voices",
+  "bass voices",
+  "dark",
+  "minor key",
+  "solo singer"
+ ],
+ "sections": [
+  {
+   "section_name": "Shimmer intro",
+   "positive_local_styles": [
+    "soft bells and harp glissando",
+    "sparkling"
+   ],
+   "negative_local_styles": [
+    "vocals"
+   ],
+   "duration_ms": 3000,
+   "lines": []
+  },
+  {
+   "section_name": "Gloria",
+   "positive_local_styles": [
+    "children's choir in unison then harmony",
+    "rising, joyful"
+   ],
+   "negative_local_styles": [
+    "whisper"
+   ],
+   "duration_ms": 6500,
+   "lines": [
+    "Слава Богові на висоті,"
+   ]
+  },
+  {
+   "section_name": "Peace",
+   "positive_local_styles": [
+    "children's choir in warm harmony",
+    "gentle and radiant ending",
+    "held final chord"
+   ],
+   "negative_local_styles": [
+    "abrupt ending"
+   ],
+   "duration_ms": 6500,
+   "lines": [
+    "а на землі — мир в людях доброї волі!"
+   ]
+  }
+ ]
+}
