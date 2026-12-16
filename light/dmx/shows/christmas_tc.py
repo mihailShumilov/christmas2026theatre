@@ -1012,15 +1012,15 @@ def _mix(a: dict, b: dict, p: float) -> dict:
 def final_scene(show, st, t, anim, master=1.0):
     """Логика → приборы → эффекты → master."""
     scene = to_scene(show, st)
+    base = {k: dict(v) for k, v in scene.items()}
     if t is not None:
         show.effects.apply(scene, t, anim)
     if st.get("_video") and st["_video"][2] > 0:
-        # контровой во время клипа — только видео-слой (эффекты его не трогают)
-        own = to_scene(show, {**{g: st[g] for g in show.map["video"]["owns"] if g in st},
-                              "_beam_pos": st.get("_beam_pos"), "_beam_color": st.get("_beam_color", "WHITE")})
+        # контровой во время клипа — только видео-слой (эффекты его не трогают);
+        # на тех же приборах остаётся HTP с другими группами (крест на bar1 в сцене 8)
         for fx in {f for g in show.map["video"]["owns"] for f in show.map["groups"][g]}:
-            if fx in own:
-                scene[fx] = own[fx]
+            if fx in base:
+                scene[fx] = base[fx]
     if master != 1.0:
         for s in scene.values():
             s["dimmer"] = s["dimmer"] * master
