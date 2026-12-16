@@ -406,15 +406,18 @@ class Show:
         self.spot_pos_times = [p[0] for p in self.spot_pos]
 
     def _narr_beam(self):
-        """Michael 2026-12-11: Оповідача светит спот (позиция NARR), только пока он говорит,
-        и только когда спот не занят сценой. Реплики подряд (пауза < merge с) — одним лучом."""
+        """Оповідач — луч спота (позиция NARR), пока он говорит. Реплики подряд (пауза < merge с) — одним лучом.
+        Michael 16.12 (репетиция): луч на Оповідаче на КАЖДОЙ его реплике — и под видео, и когда спот
+        занят сценой (звезда, финал): тогда сценический луч гаснет, спот в темноте едет к Оповідачу,
+        после реплики возвращается к сцене. narr_follow.priority: scene — по-старому (сцена важнее)."""
         nf = self.map["narr_follow"]
         if not nf.get("beam"):
             return
+        narr_first = nf.get("priority", "narrator") == "narrator"
         self.follow_ev.sort()
-        evs = sorted(self.beam_ev, key=lambda e: e[0])
+        scene = sorted(self.beam_ev, key=lambda e: e[0])
         busy, start = [], None          # когда луч занят сценой
-        for i, (t, d, fade, cid) in enumerate(evs):
+        for t, d, fade, cid in scene:
             if d["level"] > 0 and start is None:
                 start = (t, cid)
             elif d["level"] <= 0 and start is not None:
@@ -430,27 +433,50 @@ class Show:
                 spans[-1][1], spans[-1][3] = b1, spans[-1][3] + [n]
             else:
                 spans.append([a0, b1, n, [n]])
-        self.narr_conflicts, added = [], 0
+        self.narr_conflicts, self.narr_taken, added = [], [], 0
+        out = list(scene)
         for a0, b1, n, ns in spans:
-            follow = False
-            for ft, on in self.follow_ev:
-                if ft <= a0 + nf["before"]:
-                    follow = on
-            if not follow:
-                continue
             clash = [c for c in busy if c[0] - 2.5 < b1 + nf["down"] and c[1] + 2.0 > a0]
-            if clash:
+            if clash and not narr_first:
                 self.narr_conflicts.append((a0, ns, clash[0][2]))
                 continue
-            # если в середине включается темнота (NARR_FOLLOW off: Q27, Q49) — гасим вместе с ней
-            down = nf["down"]
-            offs = [ft for ft, on in self.follow_ev if not on and a0 < ft < b1 + down]
-            if offs:
-                b1, down = offs[0], 0.8
             d_on = {"level": nf["beam_level"], "color": nf.get("beam_color", "WHITE"), "pos": "NARR"}
-            self.beam_ev.append((a0, d_on, nf["up"], f"Оповідач L{n}"))
-            self.beam_ev.append((b1, {"level": 0.0}, down, f"Оповідач L{ns[-1]}"))
+            if not clash:
+                out.append((a0, d_on, nf["up"], f"Оповідач L{n}"))
+                out.append((b1, {"level": 0.0}, nf["down"], f"Оповідач L{ns[-1]}"))
+                added += 1
+                continue
+            # спот занят сценой: на время реплики он у Оповідача, сценические события переносятся на после
+            lit_before = any(c[0] <= a0 < c[1] for c in busy)
+            t_on = a0 - 2.0 if lit_before else a0          # закрыть и переехать в темноте до начала реплики
+            prev = [e for e in out if e[0] <= t_on and not str(e[3]).startswith("Оповідач")]
+            speech_end = b1 - nf["after"]
+            # сценический луч ЗАЖИГАЕТСЯ в самом конце реплики (Гавриил Q18) — он важнее: Оповідач гаснет раньше
+            late = [e for e in out if speech_end - 1.0 <= e[0] < b1 and e[1]["level"] > 0
+                    and not str(e[3]).startswith("Оповідач")]
+            if late:
+                b1 = late[0][0] - 2.1
+                if b1 - t_on < 3.0:
+                    self.narr_conflicts.append((a0, ns, late[0][3]))
+                    continue
+                out.append((t_on, d_on, nf["up"], f"Оповідач L{n}"))
+                out.append((b1, {"level": 0.0}, 0.4, f"Оповідач L{ns[-1]}"))
+                self.narr_taken.append((a0, ns, f"{late[0][3]}: Оповідач гаснет за 2 с до него"))
+                added += 1
+                continue
+            inside = [e for e in out if t_on < e[0] < b1 and not str(e[3]).startswith("Оповідач")]
+            out = [e for e in out if e not in inside]
+            last = (inside or prev or [None])[-1]
+            out.append((t_on, d_on, nf["up"], f"Оповідач L{n}"))
+            if last is not None and last[1]["level"] > 0:
+                restore = dict(last[1])
+                restore.setdefault("pos", next((e[1]["pos"] for e in reversed(prev + inside) if e[1].get("pos")), None))
+                out.append((b1, restore, 1.5, f"{str(last[3]).replace(' (после Оповідача)', '')} (после Оповідача)"))
+            else:
+                out.append((b1, {"level": 0.0}, nf["down"], f"Оповідач L{ns[-1]}"))
+            self.narr_taken.append((a0, ns, clash[0][2]))
             added += 1
+        self.beam_ev = sorted(out, key=lambda e: e[0])
         self.narr_spans = added
 
     def _beam_dark_moves(self):
@@ -468,7 +494,7 @@ class Show:
                     track.append([t, 0.0, None, 0.5, cid])
                     pos_ev.append((t + 0.5, pos, color))
                     track.append([t + 2.0, lvl, color, fade, cid])
-                    if not str(cid).startswith("Оповідач"):
+                    if not str(cid).startswith("Оповідач") and "после Оповідача" not in str(cid):
                         self.warnings.append(f"{cid}: луч переезжает горящим → гаснет, едет, загорается (+2 с)")
                 elif t - dark_since >= 1.6:
                     pos_ev.append((dark_since + 0.1, pos, color))
@@ -1589,9 +1615,13 @@ def _cli():
         for c in show.cues:
             print(f"  {c['id']:6} {fmt(c['time'])}  fade {c['fade']:4}  {c['note'][:70]}")
         if getattr(show, "narr_conflicts", None) is not None:
-            print(f"\nОповідач в луче: {show.narr_spans} раз. Без луча (спот занят сценой):")
+            print(f"\nОповідач в луче: {show.narr_spans} раз" + (". Без луча (спот занят сценой):" if show.narr_conflicts else "."))
             for a0, ns, cid in show.narr_conflicts:
                 print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — луч занят ({cid})")
+            if show.narr_taken:
+                print("  Спот уходит со сцены к Оповідачу (сценический луч на это время гаснет):")
+                for a0, ns, cid in show.narr_taken:
+                    print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — вместо луча {cid}")
         print("\nТолько кімната (остальная сцена тёмная):", ", ".join(show.room_only_cues))
         print(f"\nВидео-слой: {len(show.video.segs)} клипов, {sum(len(v['acc']) for v in show.video.segs)} пульсов"
               f" (контровой = {', '.join(show.map['video']['owns'])}):")

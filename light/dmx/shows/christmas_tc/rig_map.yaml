@@ -36,6 +36,7 @@ narr_follow:                       # авто-подсветка Оповіда�
   beam: true                       # Michael 2026-12-11: Оповідача — лучом спота, только пока говорит
   beam_level: 0.7
   beam_color: WHITE
+  priority: narrator               # Michael 16.12: луч на Оповідаче на каждой реплике (scene — сцена важнее)
   merge: 4.0                       # реплики с паузой меньше — одним лучом, без мигания
   before: 0.8
   up: 1.0
