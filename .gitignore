@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .elevenlabs_key
+.env
+*.pem
+*.key
