@@ -1,0 +1,347 @@
+{
+ "_comment": "Музика й спецефекти за звуковими сигналами сценарію (S1–S17) і ремарками. t — секунди від початку вистави (за timeline), len — тривалість, lufs — гучність (фон під мовою ~ -30, акценти ~ -20). S7 (колискова Марії), S10 і S18 — живий спів хору, не генеруються.",
+ "music": [
+  {
+   "id": "S01",
+   "t": {
+    "before": 1,
+    "off": -5.0
+   },
+   "len": 45,
+   "lufs": -27,
+   "prompt": "Modern instrumental Christmas melody, soft piano with light sleigh bells and warm strings, cozy living room in the evening, gentle tempo, no vocals"
+  },
+  {
+   "id": "S02",
+   "t": {
+    "before": 46,
+    "off": -1.45
+   },
+   "len": 278,
+   "lufs": -33,
+   "prompt": "Quiet solo piano, melancholic but hopeful, slow and sparse, winter evening in a city, lights in windows, cinematic, no vocals"
+  },
+  {
+   "id": "S03",
+   "t": {
+    "before": 60,
+    "off": -1.47
+   },
+   "len": 72,
+   "lufs": -27,
+   "prompt": "Solemn instrumental piece, warm strings and wordless choir pad, light emerging from darkness, creation, majestic slow build, then fades into sadness and loneliness, no vocals"
+  },
+  {
+   "id": "S04",
+   "t": {
+    "before": 75,
+    "off": -1.54
+   },
+   "len": 172,
+   "lufs": -33,
+   "prompt": "Tender gentle music, harp and soft strings with a subtle Middle Eastern color, intimate and pure, ancient Nazareth, slow, no vocals"
+  },
+  {
+   "id": "S06",
+   "t": {
+    "before": 99,
+    "off": 0.0
+   },
+   "len": 98,
+   "lufs": -31,
+   "prompt": "Quiet travel melody, solo duduk over a soft frame drum pulse, long tiring journey on foot at dusk, ancient Middle East, gentle, no vocals"
+  },
+  {
+   "id": "S09",
+   "t": {
+    "before": 126,
+    "off": -1.5
+   },
+   "len": 8,
+   "lufs": -21,
+   "prompt": "Sudden bright heavenly orchestral chord with shimmering choir pad, angelic revelation in the night sky, strong attack then long sustain and fade, no lyrics"
+  },
+  {
+   "id": "S11",
+   "t": {
+    "before": 148,
+    "off": -0.05
+   },
+   "len": 87,
+   "lufs": -30,
+   "prompt": "Solemn Eastern melody, oud and qanun with soft hand percussion, wise men caravan following a star across the desert at night, majestic, no vocals"
+  },
+  {
+   "id": "S12",
+   "t": {
+    "before": 165,
+    "off": 0.03
+   },
+   "len": 25,
+   "lufs": -30,
+   "prompt": "Quiet anxious music, low string tremolo and distant soft drum, night escape, tension and urgency, no vocals"
+  },
+  {
+   "id": "S13",
+   "t": {
+    "before": 176,
+    "off": -0.01
+   },
+   "len": 77,
+   "lufs": -32,
+   "prompt": "Calm deep music, low cello and soft organ pad, reflective and solemn, sacrifice and grief, very slow, no vocals",
+   "until": {
+    "before": 181,
+    "off": -0.1
+   }
+  },
+  {
+   "id": "S14",
+   "t": {
+    "before": 181,
+    "off": 0.01
+   },
+   "len": 10,
+   "lufs": -21,
+   "prompt": "Bright joyful musical chord, warm orchestral swell with bells and choir pad, sunrise, resurrection, triumphant light, no lyrics"
+  },
+  {
+   "id": "S15",
+   "t": {
+    "before": 187,
+    "off": -1.52
+   },
+   "len": 140,
+   "lufs": -33,
+   "prompt": "Quiet hopeful piano with soft strings, gentle and healing, slow, intimate, comfort after pain, no vocals"
+  },
+  {
+   "id": "S16",
+   "t": {
+    "before": 200,
+    "off": -0.04
+   },
+   "len": 74,
+   "lufs": -32,
+   "prompt": "Quiet Christmas melody on celesta and piano, warm, gentle, hopeful, slowly building, no vocals"
+  },
+  {
+   "id": "S17",
+   "t": {
+    "before": 210,
+    "off": 8.71
+   },
+   "len": 112,
+   "lufs": -27,
+   "prompt": "Full joyful Christmas orchestral music, strings, bells and warm wordless choir, celebration, triumphant yet tender, Ukrainian carol feeling, no lyrics"
+  },
+  {
+   "id": "T1_2",
+   "t": {
+    "after": 45,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: warm Christmas celesta and piano motif that slowly fades into a lonely solo piano with a soft ticking clock pulse, a cold winter city night, gentle, cinematic, no vocals",
+   "until": {
+    "before": 46,
+    "off": 1.5
+   }
+  },
+  {
+   "id": "T2_3",
+   "t": {
+    "after": 59,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: dark low ambient pad, then strings and a very soft wordless choir slowly rise out of the darkness, a small light appears, hopeful, cinematic, no lyrics",
+   "until": {
+    "before": 60,
+    "off": 1.5
+   }
+  },
+  {
+   "id": "T3_4",
+   "t": {
+    "after": 74,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: soft lullaby on music box and strings that turns into a gentle harp with a subtle Middle Eastern scale, ancient Nazareth at evening, tender, no vocals",
+   "until": {
+    "before": 75,
+    "off": 1.5
+   }
+  },
+  {
+   "id": "T4_5",
+   "t": {
+    "after": 91,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: solo duduk melody over a slow frame drum pulse, long dusty road, a journey begins, building slightly toward a herald's drum at the end, no vocals"
+  },
+  {
+   "id": "T5_6",
+   "t": {
+    "after": 116,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: quiet tender lullaby on harp and soft strings, a newborn in a stable, slowly fading into a calm night ambience pad with distant crickets feeling, no vocals"
+  },
+  {
+   "id": "T6_7",
+   "t": {
+    "after": 147,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: warm gentle chord pad, a peaceful pause, then an oud and qanun enter with a slow steady caravan rhythm on hand percussion, wise men under a star, no vocals",
+   "until": {
+    "before": 148,
+    "off": 1.5
+   }
+  },
+  {
+   "id": "T7_8",
+   "t": {
+    "after": 174,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: anxious low string tremolo that slowly calms down and fades into a single solo cello line, reflective, serious, a big question, no vocals"
+  },
+  {
+   "id": "T8_9",
+   "t": {
+    "after": 186,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: bright warm sustained orchestral chord after resurrection, gently settling into a quiet hopeful solo piano, intimate and healing, no vocals"
+  },
+  {
+   "id": "T9_10",
+   "t": {
+    "after": 199,
+    "off": -1.0
+   },
+   "len": 18,
+   "lufs": -27,
+   "prompt": "Scene transition: quiet hopeful piano that gradually brightens, soft sleigh bells and celesta enter, leading home into a warm Christmas celebration, no vocals"
+  }
+ ],
+ "sfx": [
+  {
+   "id": "phone_vika",
+   "t": 56.1,
+   "len": 5,
+   "lufs": -24,
+   "prompt": "Smartphone ringtone ringing indoors, modern melody"
+  },
+  {
+   "id": "video_freeze",
+   "t": 372.2,
+   "len": 4,
+   "lufs": -27,
+   "prompt": "Video call connecting tone, then glitchy digital stutter and frozen audio"
+  },
+  {
+   "id": "phone_lilia_1",
+   "t": 471.3,
+   "len": 3,
+   "lufs": -26,
+   "prompt": "Phone ringing with vibration buzz"
+  },
+  {
+   "id": "phone_lilia_2",
+   "t": 480.5,
+   "len": 5,
+   "lufs": -28,
+   "prompt": "Phone ringing again, persistent, then stops"
+  },
+  {
+   "id": "bazaar",
+   "t": 988.1,
+   "len": 42,
+   "lufs": -30,
+   "loop": true,
+   "prompt": "Busy ancient market crowd murmur, people talking, footsteps, donkey, Middle Eastern bazaar ambience"
+  },
+  {
+   "id": "herald_drum",
+   "t": 988.6,
+   "len": 3,
+   "lufs": -22,
+   "prompt": "Small hand frame drum struck three times, town herald announcement"
+  },
+  {
+   "id": "knock_1",
+   "t": 1057.6,
+   "len": 2,
+   "lufs": -24,
+   "prompt": "Three knocks on an old wooden door"
+  },
+  {
+   "id": "knock_last",
+   "t": 1091.3,
+   "len": 4,
+   "lufs": -24,
+   "prompt": "Knocking on an old wooden door, then the door creaks open"
+  },
+  {
+   "id": "night_field",
+   "t": 1208.6,
+   "len": 56,
+   "lufs": -30,
+   "loop": true,
+   "prompt": "Night field ambience, crickets, distant soft wind, crackling campfire, occasional distant sheep bleat"
+  },
+  {
+   "id": "knock_shepherd",
+   "t": 1525.6,
+   "len": 3,
+   "lufs": -22,
+   "prompt": "Loud urgent excited knocking on a wooden door"
+  },
+  {
+   "id": "phone_lilia_mute",
+   "t": 2044.5,
+   "len": 2,
+   "lufs": -28,
+   "prompt": "Phone starts ringing and is abruptly silenced"
+  },
+  {
+   "id": "video_connect",
+   "t": 2093.5,
+   "len": 3,
+   "lufs": -26,
+   "prompt": "Video call ringing tone, then a soft connection chime"
+  },
+  {
+   "id": "drum_roll",
+   "t": 2279.8,
+   "len": 3,
+   "lufs": -24,
+   "prompt": "Snare drum roll building up"
+  },
+  {
+   "id": "lights_on",
+   "t": 2282.6,
+   "len": 3,
+   "lufs": -22,
+   "prompt": "Electric plug clicks into socket, then a soft magical sparkle chime as Christmas lights switch on"
+  }
+ ]
+}
