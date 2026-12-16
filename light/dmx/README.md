@@ -3,7 +3,8 @@
 Автоматический свет «Я просто хочу свята…»: Python, адаптер **DMXking ultraDMX MAX**, приборы Free Color.
 Свет идёт по своим часам вместе с mp3 фонограммы (звук — с другого устройства, Logic на спектакле не нужен).
 
-**Инструкция оператора — [`docs/christmas_tc_README.md`](docs/christmas_tc_README.md)**, печатная карточка сигналов — [`docs/christmas_tc_sheet.md`](docs/christmas_tc_sheet.md).
+**Инструкция оператора — [`docs/christmas_tc_README.md`](docs/christmas_tc_README.md)**, печатная карточка сигналов — [`docs/christmas_tc_sheet.md`](docs/christmas_tc_sheet.md),
+калибровка точек луча и головы по сценам (`calib`) — [`docs/aim_calibration.md`](docs/aim_calibration.md).
 
 ## Установка на Mac (один раз)
 ```bash

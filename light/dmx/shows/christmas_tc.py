@@ -47,6 +47,9 @@
     pg 120       сила пульсов 0–150 %
     s            уровни групп сейчас
     aim SOURCE   навести луч (позиции из positions.yaml), сохранить; aim P_IRYNA — голова в зал (когда будет)
+                 aim STAR.7 — точка только для сцены 7 (без номера — общая для всех сцен)
+    calib        пройти ВСЕ точки по порядку спектакля (свет как в сцене, Enter — сохранить, n — пропуск, q — стоп);
+                 calib P_ — только люди в зале
     list         список сигналов
     q            выход
 """
@@ -238,11 +241,40 @@ class Show:
             out.append({"id": str(c["id"]), "scene": str(c.get("scene", "")), "time": t,
                         "fade": float(c.get("fade") or 0), "state": c.get("state") or {},
                         "note": c.get("note", ""), "at": at})
+        self.scene_of = {c["id"]: c["scene"] for c in out}
         timed = sorted([c for c in out if c["time"] is not None], key=lambda c: c["time"])
         for a, b in zip(timed, timed[1:]):
             if b["time"] - a["time"] < 0.5:
                 self.warnings.append(f"{a['id']} и {b['id']} ближе 0,5 с ({fmt(a['time'])})")
         return timed + [c for c in out if c["time"] is None]
+
+    # --- позиции по сценам -----------------------------------------------------
+    def _scene_pos(self, cid, name):
+        """Точка луча/головы с номером сцены: STAR в сцене 7 → 'STAR.7'. Своя точка для сцены
+        (aim/calib сохраняют STAR.7) важнее общей STAR; нет своей — берётся общая."""
+        sc = getattr(self, "scene_of", {}).get(str(cid), "")
+        return f"{name}.{sc}" if sc else name
+
+    def P(self, sect, key, default=None):
+        """[pan, tilt] точки: сначала своя для сцены (STAR.7), потом общая (STAR)."""
+        d = self.pos.get(sect, {})
+        if key in d:
+            return d[key]
+        base = str(key).split(".")[0]
+        return d.get(base, default)
+
+    def aim_points(self):
+        """Все точки луча и головы в порядке спектакля: (раздел, точка, первый сигнал)."""
+        seen, out = set(), []
+        for c in self.timed:
+            for g, v in c["state"].items():
+                if g in ("BEAM", "SPOT") and "@" in str(v):
+                    key = self._scene_pos(c["id"], str(v).split("@")[1].split()[0])
+                    if key not in seen:
+                        seen.add(key)
+                        out.append(("spot" if g == "SPOT" else "beam", key, c))
+        out.insert(0, ("beam", "NARR", None))
+        return out
 
     # --- разбор значений ------------------------------------------------------
     def parse_value(self, cid, group, v):
@@ -256,7 +288,7 @@ class Show:
             rest = []
             for tok in toks[2:]:
                 if tok.startswith("@"):
-                    d["pos"] = tok[1:]
+                    d["pos"] = self._scene_pos(cid, tok[1:])
                 else:
                     rest.append(tok)
             for k, val in zip(rest[0::2], rest[1::2]):
@@ -265,9 +297,9 @@ class Show:
         d = {"level": float(toks[0]) / 100}
         for tok in toks[1:]:
             if tok.startswith("@"):
-                d["pos"] = tok[1:]
-                if d["pos"] not in self.pos["beam"] and d["pos"] not in self.pos.get("spot", {}):
+                if tok[1:] not in self.pos["beam"] and tok[1:] not in self.pos.get("spot", {}):
                     self.errors.append(f"{cid}: нет позиции {tok} (positions.yaml)")
+                d["pos"] = self._scene_pos(cid, tok[1:])
             else:
                 if tok not in self.palettes:
                     self.errors.append(f"{cid} {group}: нет палитры {tok}")
@@ -404,8 +436,8 @@ class Show:
             if pos != prev_pos:
                 self.spot_pos.append((prev_end, pos))
                 if prev_pos is not None:
-                    p0 = self.pos.get("spot", {}).get(prev_pos, [0, 0])
-                    p1 = self.pos.get("spot", {}).get(pos, [0, 0])
+                    p0 = self.P("spot", prev_pos, [0, 0])
+                    p1 = self.P("spot", pos, [0, 0])
                     need = max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1])) / float(cfg.get("speed", 120)) + 0.3
                     gap = a - prev_end
                     self.spot_moves.append((cid, gap, need, prev_pos, pos))
@@ -668,17 +700,17 @@ def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
         scene[fx] = {"dimmer": min(1.0, top) * master, "color": col}
     # луч
     bl, _ = st.get("BEAM", (0.0, {}))
-    pan, tilt = show.pos["beam"].get(st["_beam_pos"], show.pos["beam"]["SOURCE"])
+    pan, tilt = show.P("beam", st["_beam_pos"], show.pos["beam"]["SOURCE"])
     scene[show.map["beam"]] = {
         "dimmer": bl * master, "pan": pan, "tilt": tilt,
         "color_wheel": show.map["beam_slots"].get(st["_beam_color"], 0),
-        "gobo": show.map.get("beam_gobo", {}).get(st["_beam_pos"], 0),
+        "gobo": show.map.get("beam_gobo", {}).get(str(st["_beam_pos"]).split(".")[0], 0),
         "auto_mode": 0, "control": 0, "ring": 0}
     # голова в зал (K200), когда будет в патче
     hfx = show.map["spot_head"].get("fixture")
     if hfx and st.get("_spot_pos"):
         lvl, col = st.get("SPOT", (0.0, show.palettes[show.map["spot_head"]["color"]]))
-        pan, tilt = show.pos.get("spot", {}).get(st["_spot_pos"], [0, -60])
+        pan, tilt = show.P("spot", st["_spot_pos"], [0, -60])
         scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col}
     return scene
 
@@ -1343,6 +1375,8 @@ class Runner:
         elif low == "list":
             for c in sh.cues:
                 print(f"  {c['id']:6} {fmt(c['time'])}  {c['note'][:80]}")
+        elif low.startswith("calib"):
+            self.calib(c[5:].strip())
         elif low.startswith("aim"):
             self.aim(c[3:].strip().upper() or "SOURCE")
         else:
@@ -1372,13 +1406,15 @@ class Runner:
                       f" {int(self.show.pulse_gain * 100)} %")
 
     def aim(self, name):
-        sect = "spot" if name in SPOT_POSITIONS or name in self.show.pos.get("spot", {}) else "beam"
+        """Навести точку; Enter — сохранить. В calib: n — пропустить, q — закончить. Возвращает 'ok'/'skip'/'quit'."""
+        base = name.split(".")[0]
+        sect = "spot" if base in SPOT_POSITIONS or base in self.show.pos.get("spot", {}) else "beam"
         fx = self.show.map["spot_head"]["fixture"] if sect == "spot" else self.show.map["beam"]
         if not fx:
             self.say("Головы в зал пока нет (spot_head.fixture в rig_map.yaml)")
-            return
+            return "skip"
         self.show.pos.setdefault(sect, {})
-        pan, tilt = self.show.pos[sect].get(name, self.show.pos[sect].get("SOURCE", [0, -60]))
+        pan, tilt = self.show.P(sect, name, self.show.pos[sect].get("SOURCE", [0, -60]))
         was = self.hold
         self.hold = True
         print(f"Наводка {name} ({fx}). a/d pan ∓2°, w/s tilt ±2°, заглавные = 10°, Enter = сохранить")
@@ -1388,6 +1424,9 @@ class Runner:
             k = input(f"  {name}: pan={pan} tilt={tilt} > ").strip()
             if not k:
                 break
+            if k.lower() in ("n", "q"):
+                self.hold = was
+                return "skip" if k.lower() == "n" else "quit"
             for ch in k:
                 step = 10 if ch.isupper() else 2
                 pan += {"a": -step, "d": step}.get(ch.lower(), 0)
@@ -1398,6 +1437,24 @@ class Runner:
             yaml.safe_dump(self.show.pos, f, allow_unicode=True, default_flow_style=None, sort_keys=False)
         self.say(f"сохранено: {sect}.{name} = [{pan}, {tilt}]")
         self.hold = was
+        return "ok"
+
+    def calib(self, start=""):
+        """Пройти все точки луча и головы по порядку спектакля: свет встаёт как в сцене, наводим, Enter."""
+        pts = self.show.aim_points()
+        if start:
+            pts = [p for p in pts if p[1].upper().startswith(start.upper())] or pts
+        print(f"Калибровка: {len(pts)} точек. Enter — сохранить, n — пропустить, q — закончить.")
+        for k, (sect, key, cue) in enumerate(pts, 1):
+            if cue is not None:
+                idx = next(i for i, q in enumerate(self.show.timed) if q is cue)
+                self.go_to(idx)
+                time.sleep(min(3.0, cue["fade"] + 0.5))
+            who = "голова в зал" if sect == "spot" else "луч Mini Spot"
+            print(f"\n[{k}/{len(pts)}] {key} — {who}" + (f", {cue['id']} сц.{cue['scene']}: {cue['note'][:70]}" if cue else ", Оповідач"))
+            if self.aim(key) == "quit":
+                break
+        self.say("калибровка закончена; позиции — shows/christmas_tc/positions.yaml")
 
 
 def main(engine):
