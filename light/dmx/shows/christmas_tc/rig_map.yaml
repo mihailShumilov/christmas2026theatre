@@ -4,8 +4,8 @@
 #
 
 files:                             # сигналы и видео-пульсы — общие файлы ТЗ в light/ репозитория постановки
-  cues: ../../../cues.draft.yaml
-  video: ../../../video-pulses.yaml
+  cues: [../../../cues.draft.yaml, cues.yaml]            # в репо — light/cues.draft.yaml; в ~/apps/dmx-light — копия рядом
+  video: [../../../video-pulses.yaml, video_pulses.yaml]
 
 data:
   # где брать таймлайн звукового проекта; если файла нет — копия в shows/christmas_tc/data/,

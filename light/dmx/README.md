@@ -25,6 +25,18 @@ python -m dmxlight run shows/christmas_tc.py     # спектакль (--dry-run
 В шоу: `start 3` вместе с Play на mp3, `=21:05` — перейти к времени, `=Q18` — к сигналу, `p` пауза, `h` HOLD,
 `alarm` тревога, `s` уровни. Полный список — в инструкции оператора.
 
+## Рабочая копия на Mac: `~/apps/dmx-light` (Michael 16.12)
+Репетиции идут из `/Users/mihailshumilov/apps/dmx-light` — копии этой папки `light/dmx`. Там рядом с шоу лежат копии
+общих файлов ТЗ: `shows/christmas_tc/cues.yaml` (= `light/cues.draft.yaml`) и `shows/christmas_tc/video_pulses.yaml`
+(= `light/video-pulses.yaml`). В `rig_map.yaml → files` указаны оба варианта, берётся первый найденный, поэтому одни и те же
+файлы работают и в репо, и в `dmx-light`. После правок в репо копию обновляет Claude (или вручную: всё из `light/dmx` +
+два файла ТЗ под этими именами). Наведённые на месте позиции (`aim` → `positions.yaml`) переносить обратно в репо.
+```bash
+cd ~/apps/dmx-light && source .venv/bin/activate      # если venv там есть
+python shows/christmas_tc.py check
+python -m dmxlight run shows/christmas_tc.py
+```
+
 ## Что где
 ```
 light/

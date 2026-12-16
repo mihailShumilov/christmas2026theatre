@@ -2,12 +2,12 @@
 
 Сделано по ТЗ звукового проекта, **версия 2 от 16.12** (`light/lighting-tz.md`). Шоу читает общие файлы ТЗ из `light/`:
 сигналы `light/cues.draft.yaml` (109 шт., не правились) и видео-пульсы `light/video-pulses.yaml` (22 клипа, 270 пульсов);
-пути — в `shows/christmas_tc/rig_map.yaml → files`. Старые сигналы v1 — `shows/christmas_tc/cues.v1.yaml`.
+пути — в `shows/christmas_tc/rig_map.yaml → files` (в копии `~/apps/dmx-light` — `cues.yaml` и `video_pulses.yaml` рядом с шоу, см. `light/dmx/README.md`). Старые сигналы v1 — `shows/christmas_tc/cues.v1.yaml`.
 Фонограмма идёт **mp3 с другого устройства**, Logic не участвует. У программы свои часы «времени спектакля»: оператор запускает их вместе с mp3, дальше свет идёт сам.
 
 ## Запуск
 ```bash
-cd ~/christmas2026theatre/light/dmx && source .venv/bin/activate   # установка — light/dmx/README.md
+cd ~/christmas2026theatre/light/dmx && source .venv/bin/activate   # или ~/apps/dmx-light; установка — light/dmx/README.md
 python shows/christmas_tc.py check               # время сигналов, ошибки
 python -m dmxlight run shows/christmas_tc.py     # спектакль (--dry-run без адаптера)
 ```

@@ -78,6 +78,16 @@ def _load(name):
         return yaml.safe_load(f)
 
 
+def _pick(spec, default):
+    """Путь из rig_map files: строка или список — берётся первый существующий файл.
+    Так один rig_map работает и в репо (light/*.yaml), и в отдельной папке (копии рядом)."""
+    cands = spec if isinstance(spec, list) else [spec or default]
+    for c in cands:
+        if os.path.exists(os.path.join(DIR, c)):
+            return c
+    return cands[-1]
+
+
 def scurve(x: float) -> float:
     x = 0.0 if x <= 0 else 1.0 if x >= 1 else x
     return x * x * (3 - 2 * x)
@@ -106,7 +116,7 @@ class Show:
     def __init__(self):
         self.map = _load("rig_map.yaml")
         self.pos = _load("positions.yaml")
-        raw = _load(self.map.get("files", {}).get("cues", "cues.yaml"))
+        raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
         self.cues_raw = raw["cues"]
         self.zero = parse_tc(self.map["data"].get("timeline_zero", "01:00:00:00"), self.map["data"].get("fps", 25))
         self.palettes = {k: {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": v[3] / 255}
@@ -690,7 +700,7 @@ class Video:
         self.show = show
         self.cfg = show.map.get("video", {})
         self.segs = []
-        path = os.path.join(DIR, show.map.get("files", {}).get("video", self.cfg.get("file", "video_pulses.yaml")))
+        path = os.path.join(DIR, _pick(show.map.get("files", {}).get("video"), self.cfg.get("file", "video_pulses.yaml")))
         if not os.path.exists(path):
             show.warnings.append("нет video_pulses.yaml — видео-слой выключен")
             return
@@ -1529,7 +1539,7 @@ def build_voice_env(stems=None):
     with open(tl, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             starts[int(r["n"])] = float(r["start"])
-    vfile = os.path.join(DIR, m.get("files", {}).get("video", "video_pulses.yaml"))
+    vfile = os.path.join(DIR, _pick(m.get("files", {}).get("video"), "video_pulses.yaml"))
     with open(vfile, encoding="utf-8") as f:
         segs = yaml.safe_load(f)["segments"]
     eqc = m["video"].get("eq", {})
