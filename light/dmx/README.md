@@ -4,7 +4,8 @@
 Свет идёт по своим часам вместе с mp3 фонограммы (звук — с другого устройства, Logic на спектакле не нужен).
 
 **Инструкция оператора — [`docs/christmas_tc_README.md`](docs/christmas_tc_README.md)**, печатная карточка сигналов — [`docs/christmas_tc_sheet.md`](docs/christmas_tc_sheet.md),
-калибровка точек луча и головы по сценам (`calib`) — [`docs/aim_calibration.md`](docs/aim_calibration.md).
+калибровка точек луча и головы по сценам (`calib`) — [`docs/aim_calibration.md`](docs/aim_calibration.md),
+план к субботе 19.12 (K200, 4 PAR, дым, ферма) — [`docs/plan_19-12.md`](docs/plan_19-12.md).
 
 ## Установка на Mac (один раз)
 ```bash
