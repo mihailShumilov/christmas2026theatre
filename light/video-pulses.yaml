@@ -1,0 +1,932 @@
+version: 2
+note: 'Видео-слой: на время сегмента владеет группой BACK. Уровень = base + пульсы на accents.'
+segments:
+- id: V2_IRYNA
+  scene: '2'
+  clip: okno_01
+  at:
+    start: 47
+    'off': -1.0
+  start: 313.51
+  end: 345.69
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 120
+    - 20
+  base: 20
+  peak: 60
+  accents:
+  - t: 314.61
+    strength: 0.88
+  - t: 316.34
+    strength: 0.66
+  - t: 318.57
+    strength: 0.95
+  - t: 320.11
+    strength: 0.97
+  - t: 322.03
+    strength: 1.0
+  - t: 324.32
+    strength: 0.63
+  - t: 326.18
+    strength: 0.66
+  - t: 328.04
+    strength: 0.49
+  - t: 329.61
+    strength: 0.73
+  - t: 332.38
+    strength: 0.96
+  - t: 334.97
+    strength: 1.0
+  - t: 339.05
+    strength: 0.79
+  - t: 340.43
+    strength: 0.94
+  - t: 341.78
+    strength: 0.97
+- id: V2_SOFIA
+  scene: '2'
+  clip: okno_02
+  at:
+    start: 48
+    'off': -2.5
+  start: 345.69
+  end: 382.92
+  colors:
+  - from: 0
+    rgb:
+    - 40
+    - 110
+    - 255
+  base: 20
+  peak: 60
+  accents:
+  - t: 348.36
+    strength: 1.0
+  - t: 349.7
+    strength: 1.0
+  - t: 351.58
+    strength: 1.0
+  - t: 352.88
+    strength: 0.4
+  - t: 354.56
+    strength: 0.62
+  - t: 357.18
+    strength: 0.78
+  - t: 358.67
+    strength: 0.72
+  - t: 360.25
+    strength: 1.0
+  - t: 362.52
+    strength: 0.79
+  - t: 363.84
+    strength: 0.47
+  - t: 365.5
+    strength: 0.76
+  - t: 367.65
+    strength: 0.5
+  - t: 368.99
+    strength: 0.73
+  - t: 371.25
+    strength: 0.72
+  - t: 372.99
+    strength: 0.4
+  - t: 374.92
+    strength: 0.51
+  - t: 376.43
+    strength: 0.64
+  - t: 377.97
+    strength: 0.46
+- id: V2_MAKSYM
+  scene: '2'
+  clip: okno_03
+  at:
+    start: 49
+    'off': -1.0
+  start: 382.92
+  end: 404.06
+  colors:
+  - from: 0
+    rgb:
+    - 140
+    - 40
+    - 255
+  base: 20
+  peak: 60
+  accents:
+  - t: 384.04
+    strength: 0.9
+  - t: 385.46
+    strength: 1.0
+  - t: 386.93
+    strength: 0.4
+  - t: 388.77
+    strength: 0.62
+  - t: 391.74
+    strength: 1.0
+  - t: 393.25
+    strength: 1.0
+  - t: 395.71
+    strength: 0.79
+  - t: 397.41
+    strength: 0.51
+  - t: 399.08
+    strength: 0.4
+- id: V2_ROMAN
+  scene: '2'
+  clip: okno_04
+  at:
+    start: 50
+    'off': -1.0
+  start: 404.06
+  end: 435.02
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 190
+    - 0
+  base: 20
+  peak: 60
+  accents:
+  - t: 405.09
+    strength: 0.86
+  - t: 407.35
+    strength: 0.55
+  - t: 409.12
+    strength: 0.69
+  - t: 411.69
+    strength: 0.61
+  - t: 413.51
+    strength: 1.0
+  - t: 416.08
+    strength: 1.0
+  - t: 419.51
+    strength: 0.88
+  - t: 422.3
+    strength: 1.0
+  - t: 424.5
+    strength: 0.94
+  - t: 426.45
+    strength: 0.84
+  - t: 427.98
+    strength: 0.62
+  - t: 429.59
+    strength: 0.42
+  - t: 431.51
+    strength: 0.4
+- id: V2_KATYA
+  scene: '2'
+  clip: okno_05
+  at:
+    start: 51
+    'off': -2.5
+  start: 435.02
+  end: 462.2
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 20
+    - 30
+  base: 20
+  peak: 60
+  accents:
+  - t: 437.53
+    strength: 1.0
+  - t: 439.11
+    strength: 0.69
+  - t: 440.45
+    strength: 1.0
+  - t: 441.98
+    strength: 0.46
+  - t: 443.57
+    strength: 1.0
+  - t: 446.05
+    strength: 0.85
+  - t: 447.95
+    strength: 0.97
+  - t: 449.58
+    strength: 0.77
+  - t: 451.73
+    strength: 0.94
+  - t: 453.44
+    strength: 0.97
+  - t: 454.97
+    strength: 0.83
+  - t: 456.92
+    strength: 0.4
+  - t: 458.26
+    strength: 0.4
+- id: V2_OLENA
+  scene: '2'
+  clip: okno_06
+  at:
+    start: 52
+    'off': -1.0
+  start: 462.2
+  end: 494.99
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 60
+    - 150
+  base: 20
+  peak: 60
+  accents:
+  - t: 463.27
+    strength: 0.84
+  - t: 465.74
+    strength: 0.41
+  - t: 467.35
+    strength: 0.44
+  - t: 468.87
+    strength: 0.72
+  - t: 471.0
+    strength: 0.4
+  - t: 472.34
+    strength: 0.65
+  - t: 474.3
+    strength: 0.58
+  - t: 475.64
+    strength: 0.77
+  - t: 478.48
+    strength: 1.0
+  - t: 481.18
+    strength: 0.7
+  - t: 482.52
+    strength: 1.0
+  - t: 484.13
+    strength: 1.0
+  - t: 486.72
+    strength: 0.66
+  - t: 488.07
+    strength: 1.0
+  - t: 489.87
+    strength: 0.96
+- id: V2_SERHIY
+  scene: '2'
+  clip: okno_07
+  at:
+    start: 53
+    'off': -1.0
+  start: 494.99
+  end: 516.33
+  colors:
+  - from: 0
+    rgb:
+    - 0
+    - 200
+    - 160
+  base: 20
+  peak: 60
+  accents:
+  - t: 496.15
+    strength: 1.0
+  - t: 497.75
+    strength: 0.4
+  - t: 499.47
+    strength: 1.0
+  - t: 501.76
+    strength: 0.63
+  - t: 503.18
+    strength: 0.85
+  - t: 505.03
+    strength: 1.0
+  - t: 507.14
+    strength: 0.92
+  - t: 509.56
+    strength: 0.71
+  - t: 511.04
+    strength: 0.64
+  - t: 512.35
+    strength: 0.4
+- id: V2_NAZAR
+  scene: '2'
+  clip: okno_08
+  at:
+    start: 54
+    'off': -1.0
+  start: 516.33
+  end: 531.64
+  colors:
+  - from: 0
+    rgb:
+    - 210
+    - 225
+    - 255
+  base: 20
+  peak: 60
+  accents:
+  - t: 517.41
+    strength: 0.49
+  - t: 520.04
+    strength: 0.55
+  - t: 521.71
+    strength: 1.0
+  - t: 523.73
+    strength: 0.85
+  - t: 525.92
+    strength: 0.73
+  - t: 528.08
+    strength: 0.64
+- id: V3_A
+  scene: '3'
+  clip: scena3_tvorennya
+  at:
+    start: 60
+    'off': -1.0
+  start: 569.04
+  end: 640.04
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 170
+    - 40
+  - from: 28.5
+    rgb:
+    - 60
+    - 80
+    - 160
+  base: 30
+  peak: 85
+  accents:
+  - t: 570.11
+    strength: 0.72
+  - t: 571.39
+    strength: 1.0
+  - t: 572.96
+    strength: 0.4
+  - t: 574.43
+    strength: 0.83
+  - t: 576.24
+    strength: 1.0
+  - t: 577.76
+    strength: 0.7
+  - t: 579.39
+    strength: 1.0
+  - t: 580.65
+    strength: 0.64
+  - t: 582.04
+    strength: 0.91
+  - t: 583.32
+    strength: 0.57
+  - t: 584.4
+    strength: 0.47
+  - t: 585.43
+    strength: 0.91
+  - t: 586.73
+    strength: 0.49
+  - t: 587.93
+    strength: 0.94
+  - t: 589.72
+    strength: 0.4
+  - t: 591.0
+    strength: 1.0
+  - t: 591.91
+    strength: 0.76
+  - t: 592.82
+    strength: 0.68
+  - t: 594.06
+    strength: 0.67
+  - t: 597.91
+    strength: 0.61
+  - t: 599.77
+    strength: 0.59
+  - t: 601.61
+    strength: 0.74
+  - t: 603.54
+    strength: 0.91
+  - t: 604.51
+    strength: 0.66
+  - t: 606.82
+    strength: 0.68
+  - t: 608.07
+    strength: 0.78
+  - t: 611.79
+    strength: 0.86
+  - t: 613.25
+    strength: 0.4
+  - t: 616.24
+    strength: 0.56
+  - t: 617.32
+    strength: 0.4
+  - t: 618.36
+    strength: 0.4
+  - t: 619.27
+    strength: 0.4
+  - t: 620.29
+    strength: 0.4
+  - t: 622.59
+    strength: 1.0
+  - t: 623.65
+    strength: 0.64
+  - t: 624.97
+    strength: 1.0
+  - t: 625.96
+    strength: 0.9
+  - t: 627.35
+    strength: 0.48
+  - t: 628.29
+    strength: 0.9
+  - t: 629.65
+    strength: 0.89
+  - t: 630.92
+    strength: 0.6
+  - t: 631.9
+    strength: 0.74
+  - t: 632.92
+    strength: 0.55
+  - t: 633.94
+    strength: 0.8
+  - t: 634.97
+    strength: 0.7
+  - t: 636.64
+    strength: 0.5
+- id: V3_B
+  scene: '3'
+  clip: scena3_zvistka
+  at:
+    start: 74
+    'off': -1.0
+  start: 699.93
+  end: 711.93
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 170
+    - 40
+  - from: 8.0
+    rgb:
+    - 255
+    - 220
+    - 150
+  base: 30
+  peak: 80
+  accents:
+  - t: 701.06
+    strength: 0.98
+  - t: 702.09
+    strength: 0.69
+  - t: 703.34
+    strength: 0.48
+  - t: 704.47
+    strength: 0.41
+  - t: 705.91
+    strength: 0.62
+  - t: 707.51
+    strength: 0.61
+  - t: 709.99
+    strength: 1.0
+  - t: 711.12
+    strength: 0.61
+- id: V8_1
+  scene: '8'
+  clip: scena8_1_navishcho
+  at:
+    start: 176
+    'off': -1.0
+  start: 1625.15
+  end: 1667.15
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 150
+    - 50
+  - from: 29.2
+    rgb:
+    - 30
+    - 40
+    - 120
+  base: 25
+  peak: 80
+  accents:
+  - t: 1626.27
+    strength: 0.77
+  - t: 1628.09
+    strength: 0.95
+  - t: 1629.91
+    strength: 0.43
+  - t: 1630.93
+    strength: 0.93
+  - t: 1632.12
+    strength: 0.95
+  - t: 1633.19
+    strength: 0.5
+  - t: 1634.32
+    strength: 0.76
+  - t: 1635.89
+    strength: 0.99
+  - t: 1637.77
+    strength: 0.55
+  - t: 1641.32
+    strength: 0.83
+  - t: 1642.79
+    strength: 1.0
+  - t: 1644.57
+    strength: 0.69
+  - t: 1645.66
+    strength: 0.81
+  - t: 1647.23
+    strength: 1.0
+  - t: 1648.82
+    strength: 0.8
+  - t: 1649.96
+    strength: 0.41
+  - t: 1650.88
+    strength: 0.99
+  - t: 1652.62
+    strength: 1.0
+  - t: 1653.55
+    strength: 1.0
+  - t: 1654.98
+    strength: 0.74
+  - t: 1656.7
+    strength: 0.65
+  - t: 1658.19
+    strength: 1.0
+  - t: 1659.49
+    strength: 0.92
+  - t: 1661.88
+    strength: 0.57
+  - t: 1663.62
+    strength: 0.4
+- id: V8_2
+  scene: '8'
+  clip: scena8_2_svitanok
+  at:
+    start: 178
+    'off': -1.0
+  start: 1676.9
+  end: 1683.9
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 120
+    - 80
+  base: 15
+  peak: 50
+  accents:
+  - t: 1677.91
+    strength: 0.76
+  - t: 1679.18
+    strength: 0.81
+  - t: 1680.41
+    strength: 0.4
+- id: V8_3
+  scene: '8'
+  clip: scena8_3_voskres
+  at:
+    start: 181
+    'off': -1.0
+  start: 1697.41
+  end: 1726.41
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 190
+    - 60
+  base: 45
+  peak: 100
+  accents:
+  - t: 1698.52
+    strength: 1.0
+  - t: 1699.53
+    strength: 0.75
+  - t: 1700.43
+    strength: 1.0
+  - t: 1701.52
+    strength: 0.62
+  - t: 1702.47
+    strength: 1.0
+  - t: 1703.53
+    strength: 0.88
+  - t: 1705.57
+    strength: 0.48
+  - t: 1706.37
+    strength: 0.47
+  - t: 1707.84
+    strength: 0.82
+  - t: 1708.99
+    strength: 0.79
+  - t: 1710.55
+    strength: 0.6
+  - t: 1711.61
+    strength: 0.4
+  - t: 1713.12
+    strength: 1.0
+  - t: 1715.3
+    strength: 0.5
+  - t: 1716.38
+    strength: 0.72
+  - t: 1717.43
+    strength: 0.94
+  - t: 1719.45
+    strength: 0.4
+  - t: 1720.74
+    strength: 0.9
+  - t: 1722.76
+    strength: 0.5
+- id: V8_4
+  scene: '8'
+  clip: scena8_4_nadiya
+  at:
+    start: 186
+    'off': -1.0
+  start: 1754.46
+  end: 1770.96
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 170
+    - 40
+  base: 30
+  peak: 85
+  accents:
+  - t: 1755.64
+    strength: 1.0
+  - t: 1758.01
+    strength: 0.4
+  - t: 1759.61
+    strength: 0.51
+  - t: 1760.76
+    strength: 0.52
+  - t: 1761.71
+    strength: 0.67
+  - t: 1762.78
+    strength: 0.86
+  - t: 1764.47
+    strength: 0.63
+  - t: 1766.76
+    strength: 0.88
+  - t: 1768.0
+    strength: 1.0
+- id: V9_IRYNA
+  scene: '9'
+  clip: s9_okno_1
+  at:
+    start: 187
+    'off': -1.0
+  start: 1783.16
+  end: 1803.41
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 120
+    - 20
+  base: 25
+  peak: 70
+  accents:
+  - t: 1784.24
+    strength: 1.0
+  - t: 1786.66
+    strength: 0.99
+  - t: 1787.95
+    strength: 0.99
+  - t: 1790.51
+    strength: 0.98
+  - t: 1792.48
+    strength: 0.42
+  - t: 1794.59
+    strength: 0.57
+  - t: 1796.18
+    strength: 0.72
+  - t: 1797.61
+    strength: 0.4
+  - t: 1799.07
+    strength: 1.0
+  - t: 1800.74
+    strength: 0.96
+- id: V9_SERHIY
+  scene: '9'
+  clip: s9_okno_2
+  at:
+    start: 188
+    'off': -1.0
+  start: 1803.41
+  end: 1814.08
+  colors:
+  - from: 0
+    rgb:
+    - 0
+    - 200
+    - 160
+  base: 25
+  peak: 70
+  accents:
+  - t: 1804.52
+    strength: 0.98
+  - t: 1805.83
+    strength: 0.61
+  - t: 1807.43
+    strength: 1.0
+  - t: 1809.37
+    strength: 0.4
+  - t: 1811.0
+    strength: 1.0
+  - t: 1812.75
+    strength: 0.83
+- id: V9_KATYA
+  scene: '9'
+  clip: s9_okno_3
+  at:
+    start: 189
+    'off': -2.5
+  start: 1814.08
+  end: 1831.95
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 20
+    - 30
+  base: 25
+  peak: 70
+  accents:
+  - t: 1816.66
+    strength: 0.82
+  - t: 1818.33
+    strength: 0.42
+  - t: 1820.3
+    strength: 0.4
+  - t: 1821.55
+    strength: 0.4
+  - t: 1823.47
+    strength: 1.0
+  - t: 1824.68
+    strength: 0.56
+  - t: 1826.35
+    strength: 0.66
+  - t: 1827.73
+    strength: 0.78
+  - t: 1829.51
+    strength: 0.4
+- id: V9_OLENA
+  scene: '9'
+  clip: s9_okno_4
+  at:
+    start: 190
+    'off': -1.0
+  start: 1831.95
+  end: 1848.16
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 60
+    - 150
+  base: 25
+  peak: 70
+  accents:
+  - t: 1834.27
+    strength: 0.4
+  - t: 1835.82
+    strength: 0.61
+  - t: 1838.41
+    strength: 0.61
+  - t: 1839.63
+    strength: 0.4
+  - t: 1841.81
+    strength: 0.62
+  - t: 1843.62
+    strength: 0.54
+  - t: 1844.89
+    strength: 1.0
+  - t: 1846.12
+    strength: 0.4
+- id: V9_ROMAN
+  scene: '9'
+  clip: s9_okno_5
+  at:
+    start: 191
+    'off': -1.0
+  start: 1848.16
+  end: 1859.61
+  colors:
+  - from: 0
+    rgb:
+    - 255
+    - 190
+    - 0
+  base: 25
+  peak: 70
+  accents:
+  - t: 1849.27
+    strength: 0.98
+  - t: 1851.39
+    strength: 0.54
+  - t: 1853.27
+    strength: 0.85
+  - t: 1855.37
+    strength: 1.0
+  - t: 1857.74
+    strength: 0.76
+  - t: 1859.09
+    strength: 0.4
+- id: V9_SOFIA
+  scene: '9'
+  clip: s9_okno_6
+  at:
+    start: 192
+    'off': -2.5
+  start: 1859.61
+  end: 1880.41
+  colors:
+  - from: 0
+    rgb:
+    - 40
+    - 110
+    - 255
+  base: 25
+  peak: 70
+  accents:
+  - t: 1862.27
+    strength: 0.92
+  - t: 1864.7
+    strength: 1.0
+  - t: 1866.09
+    strength: 0.4
+  - t: 1868.11
+    strength: 0.63
+  - t: 1869.61
+    strength: 0.4
+  - t: 1871.23
+    strength: 0.95
+  - t: 1872.45
+    strength: 0.65
+  - t: 1873.67
+    strength: 0.9
+  - t: 1876.11
+    strength: 0.57
+  - t: 1877.42
+    strength: 0.59
+- id: V9_MAKSYM
+  scene: '9'
+  clip: s9_okno_7
+  at:
+    start: 193
+    'off': -1.0
+  start: 1880.41
+  end: 1897.57
+  colors:
+  - from: 0
+    rgb:
+    - 140
+    - 40
+    - 255
+  base: 25
+  peak: 70
+  accents:
+  - t: 1881.58
+    strength: 0.84
+  - t: 1883.35
+    strength: 0.4
+  - t: 1885.64
+    strength: 0.92
+  - t: 1888.59
+    strength: 0.58
+  - t: 1889.8
+    strength: 0.4
+  - t: 1891.39
+    strength: 0.51
+  - t: 1893.54
+    strength: 0.76
+  - t: 1895.09
+    strength: 0.77
+- id: V9_NAZAR
+  scene: '9'
+  clip: s9_okno_8
+  at:
+    start: 194
+    'off': -1.0
+  start: 1897.57
+  end: 1908.46
+  colors:
+  - from: 0
+    rgb:
+    - 210
+    - 225
+    - 255
+  base: 25
+  peak: 70
+  accents:
+  - t: 1898.72
+    strength: 1.0
+  - t: 1900.77
+    strength: 1.0
+  - t: 1902.12
+    strength: 0.42
+  - t: 1903.48
+    strength: 0.5
+  - t: 1904.83
+    strength: 0.65

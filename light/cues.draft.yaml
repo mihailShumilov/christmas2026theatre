@@ -1,0 +1,1309 @@
+version: 2
+built_from: timeline.csv, fx2.json, fx.json (15.12 19:50), dialogue_key.wav
+timeline_zero: 01:00:00:00 (25 fps)
+cues:
+- id: PRE
+  scene: Перед
+  at: manual
+  approx_time: null
+  fade: 3
+  state:
+    HOUSE: '100'
+    BACK: 20 DEEP_BLUE
+    WALL: 30 DEEP_BLUE
+    SPOT: '0'
+  note: 'Предпоказ: зал светлый, сцена в глубоком синем.'
+- id: Q1
+  scene: '1'
+  at:
+    t: 0.0
+  approx_time: 0.0
+  fade: 4
+  state:
+    HOUSE: '0'
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+    ROOM: 65 WARM
+    WALL: 25 AMBER
+    BACK: 20 WARM
+  note: Тёплый приглушённый, только кімната. S01.
+- id: Q2
+  scene: '1'
+  at:
+    end: 45
+    'off': 0.3
+  approx_time: 273.44
+  fade: 4
+  state:
+    ROOM: 10 WARM
+    WALL: 15 WINTER_BLUE
+    BACK: 15 WINTER_BLUE
+  note: Кімната в полутьму; переход T1_2.
+- id: Q3
+  scene: '2'
+  at:
+    start: 46
+    'off': -1.0
+  approx_time: 274.2
+  fade: 3
+  state:
+    ROOM: '0'
+    WALL: 10 WINTER_BLUE
+    BACK: 15 WINTER_BLUE
+  note: 'Оповідач: «Є міста…». Сцена почти тёмная, зимний синий.'
+- id: Q3.5
+  scene: '2'
+  at:
+    end: 46
+    'off': 0.5
+  approx_time: 308.84
+  fade: 3
+  state:
+    ROOM: '0'
+    FRONT: '0'
+    POD_L: '0'
+    POD_C: '0'
+    POD_R: '0'
+    WALL: '0'
+    BEAM: '0'
+    PALACE: '0'
+    HOUSE: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+    BACK: '0'
+  note: ПОЛНАЯ ТЕМНОТА в зале и на сцене перед окнами. Голова уже стоит на Ірині.
+- id: Q4
+  scene: '2'
+  at:
+    start: 47
+    'off': -1
+  approx_time: 313.51
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_IRYNA
+  note: Луч на Ірину в зале + видео окна 1 (контровой пульсирует в цвете окна).
+- id: Q4.9
+  scene: '2'
+  at:
+    end: 47
+    'off': 0.1
+  approx_time: 343.38
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: голова переезжает к следующему до звонка.'
+- id: Q5
+  scene: '2'
+  at:
+    sfx: 10b_video_call
+    'off': 0.1
+  approx_time: 344.99
+  fade: 1.0
+  state:
+    SPOT: 70 SPOT_WARM @P_SOFIA
+  note: Луч на Софію в зале + видео окна 2 (контровой пульсирует в цвете окна). Луч — на звонке.
+- id: Q5.9
+  scene: '2'
+  at:
+    end: 48
+    'off': 0.5
+  approx_time: 379.71
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q6
+  scene: '2'
+  at:
+    start: 49
+    'off': -1
+  approx_time: 382.92
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_MAKSYM
+  note: Луч на Максима в зале + видео окна 3 (контровой пульсирует в цвете окна).
+- id: Q6.9
+  scene: '2'
+  at:
+    end: 49
+    'off': 0.5
+  approx_time: 400.52
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q7
+  scene: '2'
+  at:
+    start: 50
+    'off': -1
+  approx_time: 404.06
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_ROMAN
+  note: Луч на Романа в зале + видео окна 4 (контровой пульсирует в цвете окна).
+- id: Q7.9
+  scene: '2'
+  at:
+    end: 50
+    'off': 0.1
+  approx_time: 432.91
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: голова переезжает к следующему до звонка.'
+- id: Q8
+  scene: '2'
+  at:
+    sfx: 13c_phone_vita_redmi
+    'off': 0.1
+  approx_time: 435.32
+  fade: 1.0
+  state:
+    SPOT: 70 SPOT_WARM @P_KATYA
+  note: Луч на Катю в зале + видео окна 5 (контровой пульсирует в цвете окна). Луч — на звонке.
+- id: Q8.9
+  scene: '2'
+  at:
+    end: 51
+    'off': 0.5
+  approx_time: 458.94
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q9
+  scene: '2'
+  at:
+    start: 52
+    'off': -1
+  approx_time: 462.2
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_OLENA
+  note: Луч на Олену в зале + видео окна 6 (контровой пульсирует в цвете окна).
+- id: Q9.9
+  scene: '2'
+  at:
+    end: 52
+    'off': 0.5
+  approx_time: 491.79
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q10
+  scene: '2'
+  at:
+    start: 53
+    'off': -1
+  approx_time: 494.99
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_SERHIY
+  note: Луч на Сергія в зале + видео окна 7 (контровой пульсирует в цвете окна).
+- id: Q10.9
+  scene: '2'
+  at:
+    end: 53
+    'off': 0.5
+  approx_time: 513.1
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q11
+  scene: '2'
+  at:
+    start: 54
+    'off': -1
+  approx_time: 516.33
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_NAZAR
+  note: Луч на Назара в зале + видео окна 8 (контровой пульсирует в цвете окна).
+- id: Q11.9
+  scene: '2'
+  at:
+    end: 54
+    'off': 0.5
+  approx_time: 530.14
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q12
+  scene: '2'
+  at:
+    end: 54
+    'off': 2.2
+  approx_time: 531.84
+  fade: 3
+  state:
+    ROOM: 40 WARM
+    WALL: 15 AMBER
+    BACK: 10 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+  note: Окна закончились; мягко проступает кімната (Соломійка и Ніна). Фонарик Назара — актёр.
+- id: Q13
+  scene: '3'
+  at:
+    start: 60
+    'off': -1.0
+  approx_time: 569.04
+  fade: 3
+  state:
+    ROOM: '0'
+    FRONT: '0'
+    POD_L: '0'
+    POD_C: '0'
+    POD_R: '0'
+    WALL: '0'
+    BEAM: '0'
+    PALACE: '0'
+    HOUSE: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+  note: 'ВИДЕО «Творення» (клип A, 71 с): только контровой, золото, пульсы на словах. Пантомима — силуэтами.'
+- id: Q14
+  scene: '3'
+  at:
+    start: 60
+    'off': 27.5
+  approx_time: 597.54
+  fade: 0
+  state: {}
+  note: 'Внутри клипа A, +28,5 с: цвет контрового → холодный сине-серый (люди отвернулись). Делает видео-слой.'
+- id: Q15
+  scene: '3'
+  at:
+    end: 65
+    'off': 0.8
+  approx_time: 637.62
+  fade: 3
+  state:
+    ROOM: 70 WARM
+    WALL: 15 AMBER
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+  note: Клип A гаснет; кімната (Андрій и гирлянда).
+- id: Q16
+  scene: '3'
+  at:
+    start: 74
+    'off': -1.0
+  approx_time: 699.93
+  fade: 3
+  state:
+    ROOM: '0'
+    WALL: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+  note: 'ВИДЕО «Звістка» (клип B, 12 с): контровой золото → тёплый белый на звезде.'
+- id: Q17
+  scene: '4'
+  at:
+    start: 75
+    'off': -1.5
+  approx_time: 708.47
+  fade: 3
+  state:
+    POD_L: 60 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+    BACK: 10 NEUTRAL
+  note: Мягкий свет на Марии (Назарет). S04.
+- id: Q18
+  scene: '4'
+  at:
+    sfx: 22_gabriel
+    'off': 0.3
+  approx_time: 727.7
+  fade: 0.6
+  state:
+    BEAM: 100 WHITE @ANGEL_L
+    POD_L: 75 COOL_WHITE
+    BACK: 60 COOL_WHITE
+  note: Яркое белое, появляется Гавриил (удар саба).
+- id: Q19
+  scene: '4'
+  at:
+    end: 81
+    'off': 0.5
+  approx_time: 778.88
+  fade: 2.5
+  state:
+    BEAM: '0'
+    POD_L: 40 WARM
+    BACK: 15 NEUTRAL
+  note: Свет ангела гаснет, Мария одна.
+- id: Q20
+  scene: '4'
+  at:
+    start: 82
+    'off': -2.0
+  approx_time: 783.49
+  fade: 3
+  state:
+    POD_L: 15 WARM
+    POD_R: 65 WARM
+  note: Верстак Йосипа.
+- id: Q21
+  scene: '4'
+  at:
+    start: 83
+    'off': -2.0
+  approx_time: 814.03
+  fade: 3
+  state:
+    POD_R: 25 NIGHT_BLUE
+    BACK: 50 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    BEAM: 85 PALE_BLUE @JOSEPH
+  note: Синее ночное, над спящим Йосипом свет ангела.
+- id: Q22
+  scene: '4'
+  at:
+    end: 83
+    'off': 0.5
+  approx_time: 834.98
+  fade: 4
+  state:
+    BEAM: '0'
+    POD_R: 55 MORNING
+    POD_C: 40 MORNING
+    POD_L: 50 MORNING
+    BACK: 40 MORNING
+    WALL: 15 AMBER
+  note: Утро. Йосип идёт к Марии.
+- id: Q23
+  scene: '4'
+  at:
+    end: 87
+    'off': 0.3
+  approx_time: 884.35
+  fade: 3
+  state:
+    POD_L: 12 WARM
+    POD_C: 12 WARM
+    POD_R: 12 WARM
+    BACK: 10 NEUTRAL
+    ROOM: 70 WARM
+  note: Подиум в полутьму; кімната.
+- id: Q23.5
+  scene: '4'
+  at:
+    end: 89
+    'off': 0.3
+  approx_time: 904.03
+  fade: 0.5
+  state:
+    SPOT: BUMP 30 hold 1.5 out 1.5 @P_MAKSYM
+  note: 'Отлуние: Максим в зале на миг выхвачен лучом.'
+- id: Q23.9
+  scene: '4'
+  at:
+    end: 91
+    'off': 0.5
+  approx_time: 925.93
+  fade: 4
+  state:
+    ROOM: 8 WARM
+    POD_L: '0'
+    POD_C: '0'
+    POD_R: '0'
+    WALL: 15 DEEP_BLUE
+    BACK: 15 DEEP_BLUE
+  note: 'Переход 4→5 (15 с, T4_5, гул саба): «рабочий» синий для перестановки.'
+- id: Q24
+  scene: '5'
+  at:
+    sfx: 26_herald_drum
+    'off': -1.0
+  approx_time: 938.98
+  fade: 2
+  state:
+    FRONT: 85 DAY
+    POD_L: 65 DAY
+    POD_C: 65 DAY
+    POD_R: 65 DAY
+    BACK: 60 DAY
+    WALL: 40 AMBER
+    ROOM: 20 WARM
+  note: 'Дневное, яркое: базар, Глашатай.'
+- id: Q25
+  scene: '5'
+  at:
+    start: 99
+    'off': -1.0
+  approx_time: 977.59
+  fade: 5
+  state:
+    FRONT: 55 EVENING
+    POD_L: 45 EVENING
+    POD_C: 50 EVENING
+    POD_R: 45 EVENING
+    BACK: 40 EVENING
+    WALL: 30 EVENING
+  note: Вечернее; дорога в Вифлеем. S06.
+- id: Q26
+  scene: '5'
+  at:
+    end: 106
+    'off': 1.0
+  approx_time: 1064.36
+  fade: 4
+  state:
+    FRONT: '0'
+    POD_L: '0'
+    POD_R: '0'
+    POD_C: 45 CANDLE
+    BACK: 10 CANDLE
+    WALL: '0'
+    ROOM: 12 WARM
+  note: Только тёплое пятно у яслей.
+- id: Q27
+  scene: '5'
+  at:
+    end: 107
+    'off': 0.3
+  approx_time: 1070.55
+  fade: 2
+  state:
+    POD_C: '0'
+    BACK: '0'
+    ROOM: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+  note: ПОЛНАЯ темнота ≈5 с.
+- id: Q28
+  scene: '5'
+  at:
+    end: 107
+    'off': 5.3
+  approx_time: 1075.55
+  fade: 7
+  state:
+    POD_C: 50 CANDLE
+    BACK: 15 CANDLE
+    ROOM: 12 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+  note: 'Очень медленно: Мария с младенцем.'
+- id: Q28.5
+  scene: '5'
+  at:
+    start: 111
+    'off': 1.0
+  approx_time: 1095.69
+  fade: 1.5
+  state:
+    SPOT: BUMP 20 hold 4 out 2 @P_OLENA
+  note: 'Отлуние: Олена в зале напевает колыбельную (раньше, чем в сценарии: голове нужно успеть к Роману).'
+- id: Q29
+  scene: '5'
+  at:
+    start: 112
+    'off': -1.0
+  approx_time: 1108.08
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_ROMAN
+    POD_C: 25 CANDLE
+    ROOM: 6 WARM
+  note: Луч на Романа в зале; сцена приглушена.
+- id: Q30
+  scene: '5'
+  at:
+    end: 112
+    'off': 0.5
+  approx_time: 1113.78
+  fade: 1.5
+  state:
+    SPOT: '0'
+    ROOM: 70 WARM
+  note: Луч гаснет; кімната.
+- id: Q30.9
+  scene: '5'
+  at:
+    end: 116
+    'off': 0.5
+  approx_time: 1142.89
+  fade: 4
+  state:
+    ROOM: 8 WARM
+    POD_C: '0'
+    WALL: 15 DEEP_BLUE
+    BACK: 15 DEEP_BLUE
+  note: Переход 5→6 (15 с, T5_6).
+- id: Q31
+  scene: '6'
+  at:
+    sfx: 33_night_field
+    'off': -1.0
+  approx_time: 1155.35
+  fade: 4
+  state:
+    ROOM: 10 WARM
+    FRONT: 35 FIRE
+    BACK: 45 NIGHT_BLUE
+    WALL: 25 NIGHT_BLUE
+  note: Ночь в поле, красное пятно костра.
+- id: Q32
+  scene: '6'
+  at:
+    sfx: 35_angel_burst
+    'off': 0.0
+  approx_time: 1215.63
+  fade: 0.2
+  state:
+    FRONT: 100 WHITE
+    BACK: 100 WHITE
+    WALL: 60 WHITE
+    BEAM: 100 WHITE @ANGEL_FIELD
+    POD_C: 40 WHITE
+  note: 'Вспышка: ангел пастухам (S09, удар саба).'
+- id: Q32.3
+  scene: '6'
+  at:
+    start: 129
+    'off': -1.5
+  approx_time: 1240.23
+  fade: 2
+  state:
+    BACK: 75 GOLD
+    FRONT: 85 WARM
+    WALL: 45 GOLD
+    BEAM: 70 GOLD @ANGELS
+  note: Детский хор ангелов «Слава Богові на висоті».
+- id: Q32.5
+  scene: '6'
+  at:
+    start: 130
+    'off': -1.0
+  approx_time: 1257.77
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_SERHIY
+    FRONT: 50 WARM
+    BACK: 45 GOLD
+    WALL: 25 GOLD
+  note: 'Сергій в зале: «Мир…» — луч, сцена чуть притушена.'
+- id: Q32.7
+  scene: '6'
+  at:
+    end: 130
+    'off': 0.2
+  approx_time: 1259.72
+  fade: 1.0
+  state:
+    SPOT: '0'
+  note: Луч гаснет.
+- id: Q33
+  scene: '6'
+  at:
+    start: 131
+    'off': -0.8
+  approx_time: 1260.27
+  fade: 4
+  state:
+    FRONT: 45 WARM_NIGHT
+    BACK: 35 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    BEAM: '0'
+    POD_C: 10 CANDLE
+  note: Ангелы ушли; ночь, но теплее.
+- id: Q33.5
+  scene: '6'
+  at:
+    sfx: 54_shepherd_steps
+    'off': 0.0
+  approx_time: 1278.28
+  fade: 2
+  state:
+    FRONT: 35 WARM_NIGHT
+  note: Пастухи бегут к яслям (15 с шагов).
+- id: Q34
+  scene: '6'
+  at:
+    start: 135
+    'off': -3.0
+  approx_time: 1290.2
+  fade: 3
+  state:
+    POD_C: 70 CANDLE
+    FRONT: 15 WARM_NIGHT
+    BACK: 25 CANDLE
+  note: У яслей, пастухи на коленях.
+- id: Q34.3
+  scene: '6'
+  at:
+    sfx: 37_knock_shepherd
+    'off': -1.0
+  approx_time: 1310.83
+  fade: 1
+  state:
+    FRONT: 50 WARM_NIGHT
+  note: Пастух 3 выбегает на улицу.
+- id: Q34.6
+  scene: '6'
+  at:
+    start: 142
+    'off': -0.5
+  approx_time: 1330.3
+  fade: 3
+  state:
+    FRONT: 10 WARM_NIGHT
+    POD_C: 55 CANDLE
+  note: Мария у яслей.
+- id: Q35
+  scene: '6'
+  at:
+    end: 142
+    'off': 0.3
+  approx_time: 1340.84
+  fade: 3
+  state:
+    POD_C: 12 CANDLE
+    BACK: 10 NEUTRAL
+    WALL: 10 AMBER
+    FRONT: '0'
+    ROOM: 70 WARM
+  note: Кімната.
+- id: Q36
+  scene: '6'
+  at:
+    start: 145
+    'off': -1.0
+  approx_time: 1363.13
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_KATYA
+    ROOM: 30 WARM
+  note: Луч на Катю в зале.
+- id: Q37
+  scene: '6'
+  at:
+    end: 145
+    'off': 0.5
+  approx_time: 1367.38
+  fade: 1.5
+  state:
+    SPOT: '0'
+    ROOM: 70 WARM
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q38
+  scene: '7'
+  at:
+    start: 148
+    'off': -2.0
+  approx_time: 1376.87
+  fade: 4
+  state:
+    STAR: '100'
+    BEAM: 80 GOLD @STAR
+    WALL: 35 GOLD
+    BACK: 40 GOLD
+    POD_C: 20 GOLD
+    ROOM: 15 WARM
+  note: Звезда поднимается; мудрецы. S11.
+- id: Q38.5
+  scene: '7'
+  at:
+    start: 149
+    'off': -2.0
+  approx_time: 1402.86
+  fade: 2
+  state:
+    PALACE: 70 ROYAL
+  note: Палац Ирода справа у пюпитра.
+- id: Q39
+  scene: '7'
+  at:
+    end: 150
+    'off': 1.0
+  approx_time: 1436.36
+  fade: 3
+  state:
+    PALACE: '0'
+    BEAM: 100 GOLD @STAR
+    FRONT: 40 GOLD
+  note: Палац гаснет, звезда ярче.
+- id: Q40
+  scene: '7'
+  at:
+    start: 154
+    'off': -1.5
+  approx_time: 1452.17
+  fade: 3
+  state:
+    POD_C: 70 WARM
+    POD_L: 35 WARM
+    POD_R: 35 WARM
+    FRONT: 25 WARM
+    BEAM: 70 GOLD @STAR
+  note: 'Дом: Мария с Ребёнком.'
+- id: Q41
+  scene: '7'
+  at:
+    end: 158
+    'off': 0.5
+  approx_time: 1502.32
+  fade: 3
+  state:
+    POD_C: 20 NIGHT_BLUE
+    POD_L: 10 NIGHT_BLUE
+    POD_R: 10 NIGHT_BLUE
+    FRONT: '0'
+    BACK: 45 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    STAR: '30'
+    BEAM: 80 PALE_BLUE @JOSEPH_HOUSE
+  note: Ночь; ангел над Йосипом (луч переезжает в темноте).
+- id: Q42
+  scene: '7'
+  at:
+    end: 159
+    'off': 0.3
+  approx_time: 1516.68
+  fade: 2
+  state:
+    BEAM: '0'
+    POD_C: 25 NIGHT_BLUE
+  note: Бегство в Египет. S12.
+- id: Q43
+  scene: '7'
+  at:
+    start: 166
+    'off': -1.0
+  approx_time: 1547.78
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_ROMAN
+    POD_C: 8 NIGHT_BLUE
+  note: Луч на Романа.
+- id: Q43.9
+  scene: '7'
+  at:
+    end: 166
+    'off': 0.1
+  approx_time: 1553.42
+  fade: 0.3
+  state:
+    SPOT: '0'
+  note: 'Быстро гасим: до Софії всего ≈1,4 с.'
+- id: Q44
+  scene: '7'
+  at:
+    start: 167
+    'off': -0.3
+  approx_time: 1554.47
+  fade: 0.4
+  state:
+    SPOT: 60 SPOT_WARM @P_SOFIA
+  note: Луч на Софію (короткий переезд — посадить их рядом).
+- id: Q45
+  scene: '7'
+  at:
+    end: 167
+    'off': 0.5
+  approx_time: 1556.86
+  fade: 1.5
+  state:
+    SPOT: '0'
+    POD_C: '0'
+    POD_L: '0'
+    POD_R: '0'
+    STAR: '0'
+    BACK: 5 DEEP_BLUE
+    ROOM: 70 WARM
+  note: Луч гаснет; кімната; на подиуме убирают Младенца.
+- id: Q45.9
+  scene: '7'
+  at:
+    end: 174
+    'off': 0.5
+  approx_time: 1601.97
+  fade: 4
+  state:
+    ROOM: 8 WARM
+    WALL: 15 DEEP_BLUE
+    BACK: 15 DEEP_BLUE
+  note: Переход 7→8 (15 с, T7_8).
+- id: Q46
+  scene: '8'
+  at:
+    start: 175
+    'off': -1.5
+  approx_time: 1615.1
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_NAZAR
+    ROOM: '0'
+    WALL: '0'
+    BACK: '0'
+  note: Темнота, луч на Назара (фонарик вверх).
+- id: Q47
+  scene: '8'
+  at:
+    start: 176
+    'off': -1.0
+  approx_time: 1625.15
+  fade: 1.5
+  state:
+    SPOT: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+    POD_C: '0'
+  note: 'ВИДЕО сц.8 клип 1 (42 с): только контровой охра, пульсы; с креста на видео (+29,2 с) — тёмно-синий.'
+- id: Q48
+  scene: '8'
+  at:
+    start: 176
+    'off': 28.2
+  approx_time: 1654.36
+  fade: 4
+  state:
+    CROSS: '70'
+  note: Вместе с крестами на видео проступает силуэт креста за яслями.
+- id: Q49
+  scene: '8'
+  at:
+    end: 177
+    'off': 1.0
+  approx_time: 1665.06
+  fade: 2
+  state:
+    CROSS: '60'
+  note: 'Видео гаснет: полная темнота, только крест; тишина ≈12 с.'
+- id: Q49.5
+  scene: '8'
+  at:
+    start: 178
+    'off': -1.0
+  approx_time: 1676.9
+  fade: 0
+  state: {}
+  note: 'ВИДЕО клип 2 (7 с), Оповідач тихо: контровой розово-золотой, очень мягко.'
+- id: Q50
+  scene: '8'
+  at:
+    end: 178
+    'off': 0.3
+  approx_time: 1681.23
+  fade: 4
+  state:
+    CROSS: '20'
+    POD_C: 25 DAWN
+    FRONT: 10 DAWN
+  note: 'Предрассветное: ангел, Марія Магдалина.'
+- id: Q51
+  scene: '8'
+  at:
+    end: 180
+    'off': -0.5
+  approx_time: 1696.53
+  fade: 0.8
+  state:
+    CROSS: '0'
+    POD_L: 90 SUNRISE
+    POD_C: 95 SUNRISE
+    POD_R: 90 SUNRISE
+    FRONT: 80 SUNRISE
+    WALL: 60 GOLD
+    BEAM: 100 WHITE @TOMB
+    ROOM: 15 WARM
+  note: «Він живий!» — резко светло. S14.
+- id: Q51.5
+  scene: '8'
+  at:
+    start: 181
+    'off': 3.0
+  approx_time: 1701.41
+  fade: 4
+  state:
+    ROOM: '0'
+    FRONT: '0'
+    POD_L: '0'
+    POD_C: '0'
+    POD_R: '0'
+    WALL: '0'
+    BEAM: '0'
+    PALACE: '0'
+    HOUSE: '0'
+  note: 'ВИДЕО клип 3 (29 с, с −1 с до 181): сцена уходит, остаётся контровой яркое золото с пульсами.'
+- id: Q52
+  scene: '8'
+  at:
+    end: 181
+    'off': 0.3
+  approx_time: 1723.9
+  fade: 3
+  state:
+    ROOM: 75 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+  note: Кімната.
+- id: Q53
+  scene: '8'
+  at:
+    start: 184
+    'off': -1.0
+  approx_time: 1738.3
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_IRYNA
+    ROOM: 30 WARM
+  note: Луч на Ірину.
+- id: Q54
+  scene: '8'
+  at:
+    end: 184
+    'off': 0.5
+  approx_time: 1742.32
+  fade: 1.5
+  state:
+    SPOT: '0'
+    ROOM: 75 WARM
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q54.5
+  scene: '8'
+  at:
+    start: 186
+    'off': -1.0
+  approx_time: 1754.46
+  fade: 3
+  state:
+    ROOM: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+  note: 'ВИДЕО клип 4 (16,5 с): контровой золото с пульсами.'
+- id: Q54.9
+  scene: '8'
+  at:
+    end: 186
+    'off': 1.5
+  approx_time: 1770.42
+  fade: 4
+  state:
+    WALL: 10 DEEP_BLUE
+  note: Переход 8→9 (15 с, T8_9) — темно.
+- id: Q55
+  scene: '9'
+  at:
+    start: 187
+    'off': -3.0
+  approx_time: 1781.16
+  fade: 2
+  state:
+    ROOM: '0'
+    FRONT: '0'
+    POD_L: '0'
+    POD_C: '0'
+    POD_R: '0'
+    WALL: '0'
+    BEAM: '0'
+    PALACE: '0'
+    HOUSE: '0'
+  note: ПОЛНАЯ ТЕМНОТА. Окна сцены 9 — луч + видео, по очереди.
+- id: Q56
+  scene: '9'
+  at:
+    start: 187
+    'off': -0.8
+  approx_time: 1783.37
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_IRYNA
+  note: Луч на Ірину + видео окна (сц.9, 1).
+- id: Q56.9
+  scene: '9'
+  at:
+    end: 187
+    'off': 0.1
+  approx_time: 1801.61
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q57
+  scene: '9'
+  at:
+    start: 188
+    'off': -0.8
+  approx_time: 1803.62
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_SERHIY
+  note: Луч на Сергія + видео окна (сц.9, 2).
+- id: Q57.9
+  scene: '9'
+  at:
+    end: 188
+    'off': 0.1
+  approx_time: 1813.98
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q58
+  scene: '9'
+  at:
+    start: 189
+    'off': -0.9
+  approx_time: 1815.67
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_KATYA
+  note: 'Луч на Катю + видео окна (сц.9, 3). Луч загорается на звонке (видео уже идёт с −2,5 с): голове нужно ≈1,2 с на переезд.'
+- id: Q58.9
+  scene: '9'
+  at:
+    end: 189
+    'off': 0.1
+  approx_time: 1830.34
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q59
+  scene: '9'
+  at:
+    start: 190
+    'off': -0.8
+  approx_time: 1832.15
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_OLENA
+  note: Луч на Олену + видео окна (сц.9, 4).
+- id: Q59.9
+  scene: '9'
+  at:
+    end: 190
+    'off': 0.1
+  approx_time: 1846.55
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q60
+  scene: '9'
+  at:
+    start: 191
+    'off': -0.8
+  approx_time: 1848.37
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_ROMAN
+  note: Луч на Романа + видео окна (сц.9, 5).
+- id: Q60.9
+  scene: '9'
+  at:
+    end: 191
+    'off': 0.1
+  approx_time: 1859.45
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q61
+  scene: '9'
+  at:
+    start: 192
+    'off': -0.9
+  approx_time: 1861.2
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_SOFIA
+  note: 'Луч на Софію + видео окна (сц.9, 6). Луч загорается на звонке (видео уже идёт с −2,5 с): голове нужно ≈1,2 с на переезд.'
+- id: Q61.9
+  scene: '9'
+  at:
+    end: 192
+    'off': 0.1
+  approx_time: 1878.78
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q62
+  scene: '9'
+  at:
+    start: 193
+    'off': -0.8
+  approx_time: 1880.62
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_MAKSYM
+  note: Луч на Максима + видео окна (сц.9, 7).
+- id: Q62.9
+  scene: '9'
+  at:
+    end: 193
+    'off': 0.1
+  approx_time: 1896.01
+  fade: 0.5
+  state:
+    SPOT: '0'
+  note: 'Луч гаснет быстро: до следующего ≈2,7 с, голове нужно ≈1,2 с на переезд в темноте.'
+- id: Q63
+  scene: '9'
+  at:
+    start: 194
+    'off': -0.8
+  approx_time: 1897.77
+  fade: 1.5
+  state:
+    SPOT: 70 SPOT_WARM @P_NAZAR
+  note: Луч на Назара + видео окна (сц.9, 8).
+- id: Q63.9
+  scene: '9'
+  at:
+    end: 194
+    'off': 0.5
+  approx_time: 1906.16
+  fade: 1.5
+  state:
+    SPOT: '0'
+  note: Луч гаснет; голова в темноте переезжает к следующему.
+- id: Q64
+  scene: '9'
+  at:
+    end: 194
+    'off': 3.0
+  approx_time: 1908.66
+  fade: 3
+  state:
+    ROOM: 65 WARM
+    WALL: 15 AMBER
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+  note: 'Кімната: «А якщо я просто втомилася?»'
+- id: Q64.5
+  scene: '9'
+  at:
+    start: 196
+    'off': 5.0
+  approx_time: 1919.14
+  fade: 0.5
+  state:
+    SPOT: BUMP 30 hold 1.5 out 1.5 @P_KATYA
+  note: Отлуние на слове «втомлені» — точку подогнать на слух.
+- id: Q64.9
+  scene: '9'
+  at:
+    end: 199
+    'off': 0.5
+  approx_time: 1957.92
+  fade: 4
+  state:
+    ROOM: 10 WARM
+    WALL: 15 DEEP_BLUE
+    BACK: 15 DEEP_BLUE
+  note: Переход 9→10 (15 с, T9_10).
+- id: Q65
+  scene: '10'
+  at:
+    start: 200
+    'off': -2.0
+  approx_time: 1970.69
+  fade: 5
+  state:
+    ROOM: 85 WARM
+    WALL: 35 AMBER
+    BACK: 30 WARM
+    POD_C: 15 WARM
+  note: Кімната теплеет. S16.
+- id: Q66
+  scene: '10'
+  at:
+    sfx: 53_lights_on
+    'off': 0.3
+  approx_time: 2043.75
+  fade: 0
+  state:
+    GARLAND: 'ON'
+    ROOM: 90 WARM
+    HOUSE: 40 WARM
+  note: 'ГИРЛЯНДА + тёплый свет в зале: «окна» в зале встают и видят друг друга. S17.'
+- id: Q66.3
+  scene: '10'
+  at:
+    sfx: 53_lights_on
+    'off': 3.3
+  approx_time: 2046.75
+  fade: 20
+  state:
+    FRONT: 90 WARM
+    POD_L: 80 WARM
+    POD_C: 85 WARM
+    POD_R: 80 WARM
+    BACK: 70 GOLD
+    WALL: 50 GOLD
+    STAR: '100'
+    BEAM: 60 GOLD @STAR
+    HOUSE: '20'
+  note: '20 с: люди из зала выходят на сцену, «уся сцена одна».'
+- id: Q66.6
+  scene: '10'
+  at:
+    start: 222
+    'off': -1.0
+  approx_time: 2126.24
+  fade: 3
+  state:
+    HOUSE: '35'
+  note: Оповідач обращается к залу.
+- id: Q67
+  scene: '10'
+  at:
+    start: 225
+    'off': 3.0
+  approx_time: 2151.64
+  fade: 6
+  state:
+    FRONT: 100 WARM
+    POD_L: 100 WARM
+    POD_C: 100 WARM
+    POD_R: 100 WARM
+    ROOM: 100 WARM
+    BACK: 90 GOLD
+    WALL: 70 GOLD
+    HOUSE: '100'
+  note: 'Финальная живая колядка S18: всё тёплое, зал полностью.'
+- id: BOWS
+  scene: После
+  at: manual
+  approx_time: null
+  fade: 2
+  state:
+    FRONT: 100 WARM
+    BACK: 100 GOLD
+    BEAM: '0'
+    HOUSE: '60'
+  note: Поклон.
+- id: GIFTS
+  scene: После
+  at: manual
+  approx_time: null
+  fade: 3
+  state:
+    HOUSE: '100'
+    FRONT: 70 WARM
+    BACK: 40 WARM
+  note: Раздача подарков.
+- id: ALARM
+  scene: Авар.
+  at: manual
+  approx_time: null
+  fade: 0
+  state:
+    HOUSE: '100'
+    FRONT: 100 WHITE
+    ROOM: 100 WHITE
+    BACK: 100 WHITE
+    BEAM: '0'
+    SPOT: '0'
+    NARR_FOLLOW: 'off'
+  note: 'Тревога/эвакуация: всё белое, зал полностью, таймкод игнорируется.'
