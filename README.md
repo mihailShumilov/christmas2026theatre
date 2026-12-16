@@ -9,6 +9,7 @@
 |---|---|
 | [`production-bible.md`](production-bible.md) | Канон: текущее решение, бриф, общие правила и запреты |
 | [`script/svyato/full-v2.md`](script/svyato/full-v2.md) | **Текущий сценарий** (редакция 2) |
+| [`script/svyato/actor-cues.md`](script/svyato/actor-cues.md) | Подсказки актёрам: время по фонограмме — реплика или действие |
 | [`timing/timeline.csv`](timing/timeline.csv) | Тайминг всех 225 реплик: номер, сцена, актёр, начало, слот, текст |
 | [`light/lighting-tz.md`](light/lighting-tz.md) | ТЗ на автоматический свет, v2 |
 | [`light/dmx/`](light/dmx/README.md) | Программа света (DMX) — установка и запуск в её README |
@@ -18,7 +19,7 @@
 production-bible.md      канон постановки
 CLAUDE.md                правила для Claude (синхронизация, безопасность, README)
 script/
-  svyato/                текущий сценарий: plan, full-v1, full-v2
+  svyato/                текущий сценарий: plan, full-v1, full-v2, actor-cues
   archive/               отложенные варианты: offline, yakby («Якби я був там»), dubl («Різдво. Дубль перший»)
 concepts/                все концепты и разборы критиков
 light/
@@ -57,7 +58,7 @@ org/                     организация: подарки детям, гр
 | Было (`claude/…`) | Стало |
 |---|---|
 | production-bible.md | production-bible.md |
-| script-svyato/plan.md, full-v1.md, full-v2.md | script/svyato/… |
+| script-svyato/plan.md, full-v1.md, full-v2.md, actor-cues.md | script/svyato/… |
 | script/plan.md, script-v2.md, review.md | script/archive/offline/… |
 | script-yakby/plan.md, full.md, review-v1.md | script/archive/yakby/… |
 | script-dubl/full.md, review-v1.md | script/archive/dubl/… |
