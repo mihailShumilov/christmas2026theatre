@@ -1,0 +1,143 @@
+# Живые эффекты поверх сигналов cues.yaml — «дыхание» света по смыслу сцен.
+# Это НАШ файл (не звукового проекта). Эффекты не зажигают то, что сигналы погасили:
+# мерцание/дыхание/волна только меняют уже горящие приборы. Исключения — flash и swell (акценты).
+#
+# Время (from / to):  Q18 | Q18+0.3 | L76 (начало реплики 76) | L76.end (конец) | sfx:22_gabriel | 1234.5 (секунды)
+#                     можно со смещением: L129-0.5, Q32+2
+# Вместо to можно dur: секунды.  in / out — плавный вход/выход эффекта, с.
+# Цели: группы ТЗ (ROOM, BACK, WALL, POD_C, FRONT, NARR, PALACE, CROSS…), группы патча (pars, bars, side_left…),
+#       имена приборов (par1, bar2…), BEAM (спот).
+#
+# Типы:
+#   flicker  depth rate [warm]   — живой огонь/свеча (warm — сдвиг цвета к красному)
+#   breathe  depth period        — медленное дыхание
+#   shimmer  depth rate          — мерцание «небесного» света, каждый прибор по-своему
+#   wave     depth period [order] [colors] — волна по приборам слева направо (+ смена цветов)
+#   tint     color amount        — цвет плавно уходит к color (amount 0..1)
+#   swell    amount              — подъём яркости на amount (0.3 = +30 %)
+#   flash    pulses len gap level [color] — короткие вспышки (ангел). Не больше 3 вспышек, < 1 с.
+#   beam_breathe depth period    — луч дышит
+#   beam_glide   pan_from pan_to [tilt_from tilt_to] — луч медленно ведёт (градусы от позиции сигнала)
+#   beam_sway    pan tilt period — луч плавно покачивается
+#   gobo         value           — гобо спота (64-127 — «дрожащие» гобо; номер звезды ПОДОБРАТЬ)
+
+order:            # порядок «слева направо» из зала (для волн)
+  pars: [par6, par5, par4, par3, par2, par1]
+  bars: [bar2, bar1]
+  cobs: [cob1, cob2, cob3, cob4]
+  all_wash: [par6, bar2, par5, par4, par3, par2, bar1, par1]
+
+effects:
+  # ---------------- Сцена 1. Кімната: живо, тепло, без эффектов. Тень в конце ----------------
+  - {name: "«Один вечір закінчиться» — кімната остывает", from: L44, to: L45.end, in: 4, out: 3,
+     type: tint, target: [ROOM, BACK, WALL], color: NEUTRAL, amount: 0.45}
+
+  # ---------------- Сцена 2. Зимний город ----------------
+  # ТЗ v2: окна сцены 2 — полная темнота + видео-слой (пульсы контрового), эффекты не нужны
+  - {name: "Зимний город: стена тихо мерцает, как окна вдалеке", from: Q3, to: Q3.5, in: 6, out: 3,
+     type: shimmer, target: WALL, depth: 0.25, rate: 0.6}
+
+  # ---------------- Сцена 3. Сотворение ----------------
+  # ТЗ v2: Q13–Q15 и Q16 — видео «Творення» и «Звістка», контровым владеет видео-слой (пульсы). Эффекты сняты.
+
+  # ---------------- Сцена 4. Благовещение и сон Йосипа ----------------
+  - {name: "Гавриил: две белые вспышки", from: Q18, dur: 0.6, in: 0, out: 0,
+     type: flash, target: [BACK_REST, WALL_REST, cob3], pulses: 2, len: 0.12, gap: 0.14, level: 1.0}
+  - {name: "Гавриил говорит: небесное мерцание", from: L76, to: L80.end, in: 2, out: 3,
+     type: shimmer, target: [BACK_REST, WALL_REST], depth: 0.3, rate: 1.0}
+  - {name: "«Я Господня слугиня» — тёплый подъём на Марии", from: L81, to: L81.end+2, in: 2, out: 3,
+     type: swell, target: POD_L, amount: 0.3}
+  - {name: "Сон Йосипа: ночь дышит", from: Q21, to: Q22, in: 2, out: 2,
+     type: breathe, target: [BACK, WALL], depth: 0.25, period: 7}
+  - {name: "Ангел во сне: луч мягко пульсирует", from: Q21, to: Q22, in: 1, out: 1,
+     type: beam_breathe, depth: 0.3, period: 3.5}
+
+  # ---------------- Сцена 5. Перепись, дорога, Рождество ----------------
+  - {name: "Дорога: закат густеет к ночи", from: Q25, to: Q26, in: 3, out: 2,
+     type: tint, target: [WALL, BACK], color: FIRE, amount: 0.5}
+  - {name: "Ясли: свет каганца", from: Q26, to: Q29, in: 3, out: 3,
+     type: flicker, target: POD_C, depth: 0.1, rate: 2.5, warm: 0.3}
+  - {name: "Колыбельная: свет качается", from: L108, to: Q29, in: 4, out: 4,
+     type: breathe, target: [POD_C, BACK_REST], depth: 0.15, period: 9}
+
+  # ---------------- Сцена 6. Пастухи и ангелы ----------------
+  - {name: "Костёр пастухов", from: Q31, to: Q32, in: 2, out: 0,
+     type: flicker, target: FRONT, depth: 0.35, rate: 6, warm: 0.6}
+  - {name: "Звёзды над полем", from: Q31, to: Q32, in: 4, out: 0,
+     type: shimmer, target: WALL, depth: 0.35, rate: 0.8}
+  - {name: "«Рахувати зірки» — звёзд становится больше", from: L119, to: L123.end, in: 2, out: 3,
+     type: shimmer, target: [WALL, BACK], depth: 0.5, rate: 1.5}
+  - {name: "Явление ангела: три вспышки", from: Q32, dur: 0.8, in: 0, out: 0,
+     type: flash, target: [pars, bars, cob3, cob4], pulses: 3, len: 0.1, gap: 0.12, level: 1.0}
+  - {name: "Ангел говорит: сияние", from: L126, to: L128.end, in: 1, out: 2,
+     type: shimmer, target: [BACK, WALL], depth: 0.35, rate: 1.4}
+  - {name: "«Слава Богу на висоті»: золотая волна", from: L129, to: L130.end, in: 1, out: 2,
+     type: wave, target: pars, depth: 0.5, period: 2.5}
+  - {name: "Детский хор ангелов (реплика 129): цвета на стене", from: Q32.3, to: Q32.5, in: 4, out: 4,
+     type: wave, target: bars, depth: 0.25, period: 8, colors: [GOLD, FESTIVE, WARM, HOPE]}
+  - {name: "Детский хор ангелов (реплика 129): волна по контру", from: Q32.3, to: Q32.5, in: 4, out: 4,
+     type: wave, target: pars, depth: 0.35, period: 4}
+  - {name: "Детский хор ангелов (реплика 129): луч покачивается", from: Q32.3, to: Q32.5, in: 3, out: 3,
+     type: beam_sway, pan: 8, tilt: 2, period: 9}
+  - {name: "Ночь после ангелов: костёр снова", from: Q33, to: Q34, in: 2, out: 2,
+     type: flicker, target: FRONT, depth: 0.25, rate: 5, warm: 0.4}
+  - {name: "Пастухи у яслей: тёплое дрожание свечи", from: Q34, to: Q35, in: 2, out: 2,
+     type: flicker, target: POD_C, depth: 0.08, rate: 2.5, warm: 0.3}
+  - {name: "«Спаситель народився!» — радость", from: L139, to: L141.end, in: 0.5, out: 2,
+     type: swell, target: FRONT, amount: 0.4}
+
+  # ---------------- Сцена 7. Мудрецы, Ирод, бегство ----------------
+  - {name: "Звезда мерцает (дрожащее гобо)", from: Q38, to: Q41, in: 0, out: 0,
+     type: gobo, value: 72}
+  - {name: "Звезда дышит", from: Q38, to: Q41, in: 2, out: 2,
+     type: beam_breathe, depth: 0.25, period: 4}
+  - {name: "Звезда ведёт мудрецов", from: L148, to: L148.end, in: 3, out: 3,
+     type: beam_glide, pan_from: -12, pan_to: 0}
+  - {name: "Ирод: холодное медленное дыхание палаца", from: Q38.5, to: Q39, in: 3, out: 2,
+     type: breathe, target: PALACE, depth: 0.3, period: 6}
+  - {name: "Ирод: стена холодеет", from: L150, to: L150.end, in: 4, out: 3,
+     type: tint, target: WALL, color: ROYAL, amount: 0.5}
+  - {name: "Золото — тёплый блеск", from: L155, to: L155.end+1, in: 0.5, out: 1.5,
+     type: tint, target: POD_C, color: GOLD, amount: 0.5}
+  - {name: "Ладан — мягкое мерцание", from: L156, to: L156.end+1, in: 0.5, out: 1.5,
+     type: shimmer, target: [POD_C, BACK_REST], depth: 0.2, rate: 1.0}
+  - {name: "Смирна — тень будущего креста", from: L157, to: L157.end+1, in: 1, out: 3,
+     type: tint, target: [POD_C, WALL], color: CROSS_BG, amount: 0.35}
+  - {name: "Бегство ночью: тревожное дыхание", from: Q42, to: Q43, in: 2, out: 2,
+     type: breathe, target: [WALL, BACK], depth: 0.35, period: 2.8}
+
+  # ---------------- Сцена 8. Крест и воскресение ----------------
+  - {name: "Крест проступает: медленное «сердце»", from: Q48, to: Q49, in: 6, out: 2,
+     type: breathe, target: CROSS, depth: 0.2, period: 6}
+  - {name: "Рассвет: небо теплеет", from: Q50, to: Q51, in: 4, out: 0,
+     type: tint, target: [WALL, BACK], color: MORNING, amount: 0.6}
+  - {name: "«Він живий!» — тёплая вспышка", from: Q51, dur: 0.5, in: 0, out: 0,
+     type: flash, target: [pars, bars], pulses: 1, len: 0.3, gap: 0, level: 1.0, color: SUNRISE}
+  - {name: "Восход: солнце поднимается", from: Q51, to: L181.end, in: 0.5, out: 5,
+     type: tint, target: [WALL, BACK], color: GOLD, amount: 0.7}
+  - {name: "«Він воскрес!» (Ніна)", from: L183, to: L183.end, in: 0.5, out: 2,
+     type: swell, target: ROOM, amount: 0.2}
+
+  # ---------------- Сцена 9. Вікна ----------------
+  - {name: "«Прийдіть до Мене…» — тёплое дыхание надежды", from: L196, to: L198.end, in: 3, out: 4,
+     type: breathe, target: [WALL, BACK], depth: 0.2, period: 8}
+
+  # ---------------- Сцена 10. Финал ----------------
+  - {name: "Звезда на ёлку: искры", from: sfx:51_star_tree, dur: 2.5, in: 0.2, out: 1,
+     type: shimmer, target: [BACK_ROOM, WALL_ROOM], depth: 0.6, rate: 4}
+  - {name: "Барабанная дробь: свет дрожит", from: sfx:52_drum_roll, dur: 3, in: 1.5, out: 0.2,
+     type: flicker, target: [ROOM, BACK_ROOM], depth: 0.3, rate: 14}
+  - {name: "Гирлянда загорелась: две тёплые вспышки", from: Q66, dur: 0.6, in: 0, out: 0,
+     type: flash, target: [pars, bars], pulses: 2, len: 0.12, gap: 0.15, level: 1.0, color: WARM}
+  - {name: "«Уся сцена одна»: волна слева направо", from: Q66.3, dur: 22, in: 3, out: 5,
+     type: wave, target: all_wash, depth: 0.4, period: 7}
+  - {name: "«Еммануїл — Бог з нами!»", from: L219, to: L219.end+2, in: 0.5, out: 2,
+     type: swell, target: [ROOM, FRONT, BACK], amount: 0.25}
+  - {name: "«Славімо Його!» №1", from: L223, dur: 1.5, in: 0.1, out: 1.2,
+     type: swell, target: [pars, bars], amount: 0.5}
+  - {name: "«Славімо Його!» №2", from: L225, dur: 1.5, in: 0.1, out: 1.2,
+     type: swell, target: [pars, bars], amount: 0.5}
+  - {name: "Колядка: праздничные цвета на стене", from: Q67+3, dur: 600, in: 5, out: 3,
+     type: wave, target: bars, depth: 0.2, period: 10, colors: [GOLD, FESTIVE, WARM, HOPE]}
+  - {name: "Колядка: волна по контру", from: Q67+3, dur: 600, in: 5, out: 3,
+     type: wave, target: pars, depth: 0.25, period: 5}

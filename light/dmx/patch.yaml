@@ -1,0 +1,48 @@
+# Патч — ОДНА DMX-линия через DMXking ultraDMX MAX.
+# Текущая расстановка в церкви (со слов Michael, 2026-12-08): шаг 16 адресов на прибор,
+# слот N -> адрес 1 + 16*(N-1). Номер слота = порядок в списке ниже.
+# Режимы: COB200 = A (8ch, подтверждено). Остальные режимы — предположение, сверить с дисплеями:
+#   spot 12ch, бары 8ch (24ch в слот 16 не влезет), PAR 9ch.
+
+universe: 1
+
+fixtures:
+  - {name: cob1, profile: cob200,  mode: rgbw_8ch, address: 1}    # слот 1  (A001)
+  - {name: cob2, profile: cob200,  mode: rgbw_8ch, address: 17}   # слот 2  (A017)
+  - {name: spot, profile: spot60,  mode: 12ch,     address: 33, home: [-96, -132]}   # слот 3; стоит на полу балкона. home — центр сцены, наведено Michael 2026-12-10 (`python -m dmxlight aim`)
+  - {name: cob3, profile: cob200,  mode: rgbw_8ch, address: 49}   # слот 4  (A049)
+  - {name: cob4, profile: cob200,  mode: rgbw_8ch, address: 65}   # слот 5  (A065)
+  - {name: bar1, profile: wash243, mode: 8ch,      address: 81}   # слот 6
+  - {name: bar2, profile: wash243, mode: 8ch,      address: 97}   # слот 7
+  - {name: par1, profile: p1815,   mode: 9ch,      address: 113}  # слот 8
+  - {name: par2, profile: p1815,   mode: 9ch,      address: 129}  # слот 9
+  - {name: par3, profile: p1815,   mode: 9ch,      address: 145}  # слот 10
+  - {name: par4, profile: p1815,   mode: 9ch,      address: 161}  # слот 11
+  - {name: par5, profile: p1815,   mode: 9ch,      address: 177}  # слот 12
+  - {name: par6, profile: p1815,   mode: 9ch,      address: 193}  # слот 13
+
+# Расстановка (Michael, 2026-12-08):
+#   COB200 — на балконе, светят на сцену (фронт). Спот — на балконе посередине между ними.
+#   P1815 ×6 — на полу сцены у задней стены (напротив балкона), наклон 51°.
+#   WASH 243 ×2 — вертикально посреди сцены, спиной друг к другу, заливают стену за сценой.
+# Стороны сцены (Michael, 2026-12-10):
+#   сторона A: cob1, cob2 светят напротив par4-par6, и на эту сторону светит bar2;
+#   сторона B: cob3, cob4 светят напротив par1-par3, и на эту сторону светит bar1.
+#   Сторона A = левая из зала (подтверждено Michael 2026-12-10: cob1 светит на левую часть, cob4 на правую).
+#   Значит вдоль задней стены PAR идут par6..par1 слева направо; par3 и par4 — центральные.
+groups:
+  cobs: [cob1, cob2, cob3, cob4]          # фронтальный свет с балкона
+  front: [cob1, cob2, cob3, cob4]
+  front_left: [cob1, cob2]
+  front_right: [cob3, cob4]
+  pars: [par1, par2, par3, par4, par5, par6]   # у задней стены сцены
+  pars_left: [par4, par5, par6]
+  pars_right: [par1, par2, par3]
+  pars_center: [par3, par4]
+  bars: [bar1, bar2]                      # заливка стены за сценой
+  backdrop: [bar1, bar2]
+  bar_left: [bar2]
+  bar_right: [bar1]
+  side_left: [cob1, cob2, par4, par5, par6, bar2]   # вся левая половина сцены
+  side_right: [cob3, cob4, par1, par2, par3, bar1]  # вся правая половина
+  all: [cob1, cob2, spot, cob3, cob4, bar1, bar2, par1, par2, par3, par4, par5, par6]

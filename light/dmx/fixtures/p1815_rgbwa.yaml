@@ -1,0 +1,42 @@
+# Free Color P1815 RGBWA — LED PAR 18×15 Вт, 5-в-1 (R G B W A), 25°
+# Источник: официальный архив производителя free-color_p1815.zip
+#   (MagicQ personality, freecolor.lighting/product/p1815-rgbwa/), расшифрован 2026-12-08.
+# Достоверность: high (порядок каналов и диапазон строба — из файла производителя).
+# Значения ch8/ch9 и адресация A001 (9ch) / d001 (5ch) — из бумажной инструкции (фото от Michael, 2026-12-08;
+#   в инструкции цвет 5-й диод назван Y/yellow, у производителя — Amber).
+
+name: Free Color P1815 RGBWA
+short: p1815
+manufacturer: Free Color
+modes:
+  "9ch":
+    channels:
+      - {type: dimmer}
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - {type: white}
+      - {type: amber}
+      - type: strobe
+        default: 0
+        ranges: {open: [0, 9], strobe_slow_to_fast: [10, 255]}
+      - type: macro
+        snap: true
+        default: 0
+        notes: "Выбор функции. 0-50 = ручное управление (держать тут для скриптов!)"
+        ranges:
+          manual: [0, 50]
+          fixed_colors: [51, 100]
+          jump: [101, 150]
+          gradate: [151, 200]
+          pulse: [201, 250]
+          sound: [251, 255]
+      - {type: macro_speed, default: 0, notes: "Скорость функции медленно→быстро"}
+  "5ch":
+    notes: "Только цвета, без общего диммера и строба. Яркость библиотека считает сама."
+    channels:
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - {type: white}
+      - {type: amber}

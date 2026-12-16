@@ -1,0 +1,1116 @@
+version: 1
+timeline_zero: 01:00:00:00 (Logic, 25 fps) — проверить
+cues:
+- id: PRE
+  scene: Перед
+  at: manual
+  approx_time: null
+  fade: 3
+  state:
+    HOUSE: '100'
+    BACK: 20 DEEP_BLUE
+    WALL: 30 DEEP_BLUE
+    W_IRYNA: '0'
+    W_SOFIA: '0'
+    W_MAKSYM: '0'
+    W_ROMAN: '0'
+    W_KATYA: '0'
+    W_OLENA: '0'
+    W_SERHIY: '0'
+    W_NAZAR: '0'
+  note: 'Предпоказ: зал светлый, сцена в глубоком синем. Вручную, до запуска Logic.'
+- id: Q1
+  scene: '1'
+  at:
+    t: 0.0
+  approx_time: 0.0
+  fade: 4
+  state:
+    HOUSE: '0'
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+    ROOM: 65 WARM
+    WALL: 25 AMBER
+    BACK: 20 WARM
+  note: 'Тёплый, но приглушённый: только кімната. Под S1.'
+- id: Q2
+  scene: '1'
+  at:
+    end: 45
+    'off': 0.5
+  approx_time: 290.77
+  fade: 6
+  state:
+    ROOM: 12 WARM
+    WALL: 10 AMBER
+    BACK: 5 WARM
+  note: Кімната медленно в полутьму.
+- id: Q3
+  scene: '2'
+  at:
+    start: 46
+    'off': -4
+  approx_time: 294.95
+  fade: 4
+  state:
+    W_IRYNA: 8 WARM_PRACT
+    W_SOFIA: 8 WARM_PRACT
+    W_MAKSYM: 8 WARM_PRACT
+    W_ROMAN: 8 WARM_PRACT
+    W_KATYA: 8 WARM_PRACT
+    W_OLENA: 8 WARM_PRACT
+    W_SERHIY: 8 WARM_PRACT
+    W_NAZAR: 8 WARM_PRACT
+    ROOM: 5 WARM
+    WALL: 30 WINTER_BLUE
+    BACK: 15 WINTER_BLUE
+  note: По краям едва проступают все 8 окон; экран — зимний Харьков.
+- id: Q4
+  scene: '2'
+  at:
+    start: 47
+    'off': -1.0
+  approx_time: 337.26
+  fade: 1.5
+  state:
+    W_IRYNA: 75 WARM_PRACT
+  note: Окно Ірини говорит, остальные в полутьме.
+- id: Q5
+  scene: '2'
+  at:
+    start: 48
+    'off': -2.5
+  approx_time: 371.21
+  fade: 1.5
+  state:
+    W_SOFIA: 75 WARM_PRACT
+    W_IRYNA: 8 WARM_PRACT
+  note: Окно Софії говорит, остальные в полутьме.
+- id: Q6
+  scene: '2'
+  at:
+    start: 49
+    'off': -1.0
+  approx_time: 413.06
+  fade: 1.5
+  state:
+    W_MAKSYM: 75 WARM_PRACT
+    W_SOFIA: 8 WARM_PRACT
+  note: Окно Максима говорит, остальные в полутьме.
+- id: Q7
+  scene: '2'
+  at:
+    start: 50
+    'off': -1.0
+  approx_time: 437.69
+  fade: 1.5
+  state:
+    W_ROMAN: 75 WARM_PRACT
+    W_MAKSYM: 8 WARM_PRACT
+  note: Окно Романа говорит, остальные в полутьме.
+- id: Q8
+  scene: '2'
+  at:
+    start: 51
+    'off': -2.5
+  approx_time: 470.27
+  fade: 1.5
+  state:
+    W_KATYA: 75 WARM_PRACT
+    W_ROMAN: 8 WARM_PRACT
+  note: Окно Каті говорит, остальные в полутьме.
+- id: Q9
+  scene: '2'
+  at:
+    start: 52
+    'off': -1.0
+  approx_time: 507.22
+  fade: 1.5
+  state:
+    W_OLENA: 75 WARM_PRACT
+    W_KATYA: 8 WARM_PRACT
+  note: Окно Олени говорит, остальные в полутьме.
+- id: Q10
+  scene: '2'
+  at:
+    start: 53
+    'off': -1.0
+  approx_time: 538.66
+  fade: 1.5
+  state:
+    W_SERHIY: 75 WARM_PRACT
+    W_OLENA: 8 WARM_PRACT
+  note: Окно Сергія говорит, остальные в полутьме.
+- id: Q11
+  scene: '2'
+  at:
+    start: 54
+    'off': -1.0
+  approx_time: 559.11
+  fade: 1.5
+  state:
+    W_NAZAR: 75 WARM_PRACT
+    W_SERHIY: 8 WARM_PRACT
+  note: Окно Назара говорит, остальные в полутьме.
+- id: Q12
+  scene: '2'
+  at:
+    end: 54
+    'off': 0.5
+  approx_time: 576.03
+  fade: 3
+  state:
+    W_IRYNA: 4 WARM_PRACT
+    W_SOFIA: 4 WARM_PRACT
+    W_MAKSYM: 4 WARM_PRACT
+    W_ROMAN: 4 WARM_PRACT
+    W_KATYA: 4 WARM_PRACT
+    W_OLENA: 4 WARM_PRACT
+    W_SERHIY: 4 WARM_PRACT
+    W_NAZAR: 4 WARM_PRACT
+    ROOM: 40 WARM
+    WALL: 15 AMBER
+    BACK: 10 WARM
+  note: Окна гаснут до силуэтов, мягко проступает кімната. Отлуние Назара (фонарик) — делает актёр, не пульт.
+- id: Q13
+  scene: '3'
+  at:
+    sfx: 20_light_shimmer
+    'off': -0.5
+  approx_time: 618.7
+  fade: 3
+  state:
+    POD_C: 90 GOLD
+    BACK: 85 GOLD
+    WALL: 40 GOLD
+    FRONT: 55 WARM
+    BEAM: 100 WHITE @SOURCE
+    ROOM: 15 WARM
+    W_IRYNA: 6 WARM_PRACT
+    W_SOFIA: 6 WARM_PRACT
+    W_MAKSYM: 6 WARM_PRACT
+    W_ROMAN: 6 WARM_PRACT
+    W_KATYA: 6 WARM_PRACT
+    W_OLENA: 6 WARM_PRACT
+    W_SERHIY: 6 WARM_PRACT
+    W_NAZAR: 6 WARM_PRACT
+  note: Золотое, торжественное; «источник» в глубине подиума — луч + контр. Пантомима ангелов и людей.
+- id: Q14
+  scene: '3'
+  at:
+    sfx: 21_lights_dim
+    'off': 0.0
+  approx_time: 665.1
+  fade: 5
+  state:
+    FRONT: 30 COLD
+    BACK: 35 COLD
+    WALL: 15 COLD
+    POD_C: 70 GOLD
+  note: 'Люди отвернулись: центр остаётся, люди в холодной полутьме.'
+- id: Q15
+  scene: '3'
+  at:
+    end: 65
+    'off': 0.3
+  approx_time: 690.52
+  fade: 3
+  state:
+    ROOM: 70 WARM
+    POD_C: 15 GOLD
+    FRONT: 8 COLD
+    BACK: 10 NEUTRAL
+    BEAM: '0'
+    WALL: 15 AMBER
+  note: Кімната (Андрій и гирлянда).
+- id: Q16
+  scene: '3'
+  at:
+    end: 74
+    'off': 0.3
+  approx_time: 764.83
+  fade: 3
+  state:
+    ROOM: 25 WARM
+    POD_C: '0'
+    FRONT: '0'
+    BACK: 8 DEEP_BLUE
+  note: Кімната в полутьму; ангелы и люди уходят (смена в синем «рабочем»).
+- id: Q17
+  scene: '4'
+  at:
+    start: 75
+    'off': -3
+  approx_time: 767.84
+  fade: 3
+  state:
+    POD_L: 60 WARM
+  note: Мягкий свет на Марии (Назарет). S4.
+- id: Q18
+  scene: '4'
+  at:
+    sfx: 22_gabriel
+    'off': 0.3
+  approx_time: 788.58
+  fade: 0.6
+  state:
+    BEAM: 100 WHITE @ANGEL_L
+    POD_L: 75 COOL_WHITE
+    BACK: 60 COOL_WHITE
+  note: Яркое белое, появляется Гавриил.
+- id: Q19
+  scene: '4'
+  at:
+    end: 81
+    'off': 0.5
+  approx_time: 845.98
+  fade: 2.5
+  state:
+    BEAM: '0'
+    POD_L: 40 WARM
+    BACK: 15 NEUTRAL
+  note: Свет ангела гаснет, Мария одна.
+- id: Q20
+  scene: '4'
+  at:
+    start: 82
+    'off': -2.0
+  approx_time: 847.27
+  fade: 3
+  state:
+    POD_L: 15 WARM
+    POD_R: 65 WARM
+  note: 'Другая сторона подиума: верстак Йосипа.'
+- id: Q21
+  scene: '4'
+  at:
+    sfx: 24_angel_dream
+    'off': -0.5
+  approx_time: 873.76
+  fade: 3
+  state:
+    POD_R: 25 NIGHT_BLUE
+    BACK: 50 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    BEAM: 85 PALE_BLUE @JOSEPH
+    ROOM: 15 WARM
+  note: Синее ночное, над Йосипом свет ангела.
+- id: Q22
+  scene: '4'
+  at:
+    end: 83
+    'off': 0.5
+  approx_time: 894.72
+  fade: 4
+  state:
+    BEAM: '0'
+    POD_R: 55 MORNING
+    POD_C: 40 MORNING
+    POD_L: 50 MORNING
+    BACK: 40 MORNING
+    WALL: 15 AMBER
+  note: Ангел исчезает; утро. Йосип идёт к Марии.
+- id: Q23
+  scene: '4'
+  at:
+    end: 87
+    'off': 0.3
+  approx_time: 941.53
+  fade: 3
+  state:
+    POD_L: 12 WARM
+    POD_C: 12 WARM
+    POD_R: 12 WARM
+    BACK: 10 NEUTRAL
+    ROOM: 70 WARM
+  note: Подиум в полутьму; кімната.
+- id: Q23.5
+  scene: '4'
+  at:
+    end: 89
+    'off': 0.3
+  approx_time: 961.2
+  fade: 0.3
+  state:
+    W_MAKSYM: BUMP 40 hold 1.5 out 1.5
+  note: 'Отлуние: окно Максима на миг вспыхивает.'
+- id: Q24
+  scene: '5'
+  at:
+    sfx: 26_herald_drum
+    'off': -1.0
+  approx_time: 987.6
+  fade: 2
+  state:
+    FRONT: 85 DAY
+    POD_L: 65 DAY
+    POD_C: 65 DAY
+    POD_R: 65 DAY
+    BACK: 60 DAY
+    WALL: 40 AMBER
+    ROOM: 20 WARM
+  note: 'Дневное, яркое: улица, Глашатай. S5.'
+- id: Q25
+  scene: '5'
+  at:
+    start: 99
+    'off': -1.0
+  approx_time: 1030.0
+  fade: 5
+  state:
+    FRONT: 55 EVENING
+    POD_L: 45 EVENING
+    POD_C: 50 EVENING
+    POD_R: 45 EVENING
+    BACK: 40 EVENING
+    WALL: 30 EVENING
+  note: Вечернее тёплое; дорога в Вифлеем. S6.
+- id: Q26
+  scene: '5'
+  at:
+    end: 106
+    'off': 1.0
+  approx_time: 1117.54
+  fade: 4
+  state:
+    FRONT: '0'
+    POD_L: '0'
+    POD_R: '0'
+    POD_C: 45 CANDLE
+    BACK: 10 CANDLE
+    WALL: '0'
+    ROOM: 12 WARM
+  note: Улица гаснет, только тёплое пятно у яслей.
+- id: Q27
+  scene: '5'
+  at:
+    end: 107
+    'off': 0.3
+  approx_time: 1124.1
+  fade: 2
+  state:
+    POD_C: '0'
+    BACK: '0'
+    ROOM: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+    W_IRYNA: '0'
+    W_SOFIA: '0'
+    W_MAKSYM: '0'
+    W_ROMAN: '0'
+    W_KATYA: '0'
+    W_OLENA: '0'
+    W_SERHIY: '0'
+    W_NAZAR: '0'
+  note: ПОЛНАЯ темнота, 5 с тишины (зал тоже).
+- id: Q28
+  scene: '5'
+  at:
+    end: 107
+    'off': 5.3
+  approx_time: 1129.1
+  fade: 7
+  state:
+    POD_C: 50 CANDLE
+    BACK: 15 CANDLE
+    ROOM: 12 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+    W_IRYNA: 6 WARM_PRACT
+    W_SOFIA: 6 WARM_PRACT
+    W_MAKSYM: 6 WARM_PRACT
+    W_ROMAN: 6 WARM_PRACT
+    W_KATYA: 6 WARM_PRACT
+    W_OLENA: 6 WARM_PRACT
+    W_SERHIY: 6 WARM_PRACT
+    W_NAZAR: 6 WARM_PRACT
+  note: 'Очень медленно: тёплое у яслей, Мария с младенцем.'
+- id: Q28.5
+  scene: '5'
+  at:
+    end: 111
+    'off': 0.0
+  approx_time: 1160.89
+  fade: 1.5
+  state:
+    W_OLENA: BUMP 20 hold 3 out 2
+  note: 'Отлуние: Олена в полутьме окна напевает колыбельную.'
+- id: Q29
+  scene: '5'
+  at:
+    start: 112
+    'off': -1.0
+  approx_time: 1163.69
+  fade: 1.5
+  state:
+    W_ROMAN: 70 WARM_PRACT
+    POD_C: 30 CANDLE
+  note: Окно Романа.
+- id: Q30
+  scene: '5'
+  at:
+    end: 112
+    'off': 0.3
+  approx_time: 1170.59
+  fade: 3
+  state:
+    W_ROMAN: 6 WARM_PRACT
+    ROOM: 70 WARM
+  note: Окно Романа гаснет; кімната.
+- id: Q31
+  scene: '6'
+  at:
+    sfx: 33_night_field
+    'off': -1.0
+  approx_time: 1207.6
+  fade: 4
+  state:
+    ROOM: 12 WARM
+    POD_C: '0'
+    FRONT: 35 FIRE
+    BACK: 45 NIGHT_BLUE
+    WALL: 25 NIGHT_BLUE
+  note: Тёмно-синее ночное, красное пятно костра (поле на авансцене). S8.
+- id: Q32
+  scene: '6'
+  at:
+    sfx: 35_angel_burst
+    'off': 0.0
+  approx_time: 1264.7
+  fade: 0.2
+  state:
+    FRONT: 100 WHITE
+    BACK: 100 WHITE
+    WALL: 60 WHITE
+    BEAM: 100 WHITE @ANGEL_FIELD
+    POD_C: 40 WHITE
+  note: Внезапный яркий белый заливает поле. S9 аккорд.
+- id: Q32.3
+  scene: '6'
+  at:
+    start: 129
+    'off': -1.5
+  approx_time: 1291.07
+  fade: 2
+  state:
+    BACK: 75 GOLD
+    FRONT: 85 WARM
+    WALL: 45 GOLD
+  note: 'Шесть ангелов со светом: «Слава Богу на висоті».'
+- id: Q32.5
+  scene: '6'
+  at:
+    start: 130
+    'off': -0.5
+  approx_time: 1298.65
+  fade: 1
+  state:
+    W_SERHIY: 15 WARM_PRACT
+  note: Окно Сергія на полтона ярче («Мир…»).
+- id: Q32.7
+  scene: '6'
+  at:
+    end: 130
+    'off': 1.0
+  approx_time: 1302.15
+  fade: 3
+  state:
+    FRONT: 85 WARM
+    BACK: 70 FESTIVE
+    WALL: 50 FESTIVE
+    BEAM: 70 GOLD @ANGELS
+    POD_C: 30 WARM
+    W_SERHIY: 6 WARM_PRACT
+  note: 'ЖИВАЯ ПЕСНЯ S10 (≈3 мин): праздничный «ангельский» свет. В таймлайне пауза 21:41–24:43.'
+- id: Q33
+  scene: '6'
+  at:
+    start: 131
+    'off': -3.0
+  approx_time: 1480.45
+  fade: 4
+  state:
+    FRONT: 45 WARM_NIGHT
+    BACK: 35 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    BEAM: '0'
+    POD_C: 10 CANDLE
+  note: Ангелы ушли; снова ночь, но теплее.
+- id: Q34
+  scene: '6'
+  at:
+    sfx: 36_running
+    'off': 0.0
+  approx_time: 1504.1
+  fade: 3
+  state:
+    POD_C: 70 CANDLE
+    FRONT: 20 WARM_NIGHT
+    BACK: 25 CANDLE
+  note: Тёплое пятно у яслей, пастухи на коленях.
+- id: Q34.3
+  scene: '6'
+  at:
+    sfx: 37_knock_shepherd
+    'off': -1.0
+  approx_time: 1524.6
+  fade: 1
+  state:
+    FRONT: 50 WARM_NIGHT
+  note: Пастух 3 выбегает на улицу.
+- id: Q34.6
+  scene: '6'
+  at:
+    start: 142
+    'off': -0.5
+  approx_time: 1544.07
+  fade: 3
+  state:
+    FRONT: 10 WARM_NIGHT
+    POD_C: 55 CANDLE
+  note: Мария у яслей.
+- id: Q35
+  scene: '6'
+  at:
+    end: 142
+    'off': 0.3
+  approx_time: 1556.65
+  fade: 3
+  state:
+    POD_C: 12 CANDLE
+    BACK: 10 NEUTRAL
+    WALL: 10 AMBER
+    FRONT: '0'
+    ROOM: 70 WARM
+  note: Подиум в полутьму; кімната.
+- id: Q36
+  scene: '6'
+  at:
+    start: 145
+    'off': -0.8
+  approx_time: 1581.25
+  fade: 1
+  state:
+    W_KATYA: 60 WARM_PRACT
+  note: Окно Каті.
+- id: Q37
+  scene: '6'
+  at:
+    end: 145
+    'off': 0.3
+  approx_time: 1586.31
+  fade: 2
+  state:
+    W_KATYA: 6 WARM_PRACT
+  note: Окно Каті гаснет (отлуние).
+- id: Q38
+  scene: '7'
+  at:
+    start: 148
+    'off': -4.0
+  approx_time: 1595.75
+  fade: 4
+  state:
+    STAR: '100'
+    BEAM: 80 GOLD @STAR
+    WALL: 35 GOLD
+    BACK: 40 GOLD
+    POD_C: 20 GOLD
+    ROOM: 15 WARM
+  note: Золотистое; над подиумом поднимается звезда. S11.
+- id: Q38.5
+  scene: '7'
+  at:
+    sfx: 40_palace
+    'off': -0.5
+  approx_time: 1623.7
+  fade: 2
+  state:
+    PALACE: 70 ROYAL
+  note: Палац справа у пюпитра, отдельный луч. Ирод.
+- id: Q39
+  scene: '7'
+  at:
+    end: 150
+    'off': 1.0
+  approx_time: 1656.97
+  fade: 3
+  state:
+    PALACE: '0'
+    BEAM: 100 GOLD @STAR
+    FRONT: 40 GOLD
+  note: Палац гаснет, звезда ярче; мудрецы идут.
+- id: Q40
+  scene: '7'
+  at:
+    start: 154
+    'off': -1.5
+  approx_time: 1673.05
+  fade: 3
+  state:
+    POD_C: 70 WARM
+    POD_L: 35 WARM
+    POD_R: 35 WARM
+    FRONT: 25 WARM
+    BEAM: 70 GOLD @STAR
+  note: 'Тёплое на подиуме: дом, Мария с Ребёнком на лавке.'
+- id: Q41
+  scene: '7'
+  at:
+    end: 158
+    'off': 0.5
+  approx_time: 1725.26
+  fade: 3
+  state:
+    POD_C: 20 NIGHT_BLUE
+    POD_L: 10 NIGHT_BLUE
+    POD_R: 10 NIGHT_BLUE
+    FRONT: '0'
+    BACK: 45 NIGHT_BLUE
+    WALL: 20 NIGHT_BLUE
+    STAR: '30'
+    BEAM: 80 PALE_BLUE @JOSEPH_HOUSE
+  note: Синее ночное; свет ангела над Йосипом (луч переезжает через темноту).
+- id: Q42
+  scene: '7'
+  at:
+    end: 159
+    'off': 0.3
+  approx_time: 1739.31
+  fade: 2
+  state:
+    BEAM: '0'
+    POD_C: 25 NIGHT_BLUE
+  note: Ангел исчезает; сборы и бегство. S12.
+- id: Q43
+  scene: '7'
+  at:
+    start: 166
+    'off': -0.8
+  approx_time: 1771.44
+  fade: 1.5
+  state:
+    W_ROMAN: 60 WARM_PRACT
+    POD_C: 8 NIGHT_BLUE
+  note: Окно Романа.
+- id: Q44
+  scene: '7'
+  at:
+    start: 167
+    'off': -0.5
+  approx_time: 1777.41
+  fade: 1
+  state:
+    W_SOFIA: 60 WARM_PRACT
+    W_ROMAN: 6 WARM_PRACT
+  note: Окно Софії.
+- id: Q45
+  scene: '7'
+  at:
+    end: 167
+    'off': 0.3
+  approx_time: 1780.9
+  fade: 3
+  state:
+    W_SOFIA: 6 WARM_PRACT
+    POD_C: '0'
+    POD_L: '0'
+    POD_R: '0'
+    STAR: '0'
+    BACK: 5 DEEP_BLUE
+    ROOM: 70 WARM
+  note: Окна гаснут; кімната. На подиуме в темноте убирают Младенца из яслей.
+- id: Q46
+  scene: '8'
+  at:
+    start: 175
+    'off': -1.5
+  approx_time: 1835.7
+  fade: 1.5
+  state:
+    W_NAZAR: 70 WARM_PRACT
+    ROOM: 20 WARM
+  note: Окно Назара (светит фонариком вверх).
+- id: Q47
+  scene: '8'
+  at:
+    end: 175
+    'off': 0.3
+  approx_time: 1849.01
+  fade: 3
+  state:
+    W_NAZAR: 15 WARM_PRACT
+    POD_C: 35 COLD
+    ROOM: 10 WARM
+  note: Назар тускнеет; на подиуме только пустые ясли. S13.
+- id: Q48
+  scene: '8'
+  at:
+    start: 177
+    'off': 0.0
+  approx_time: 1864.64
+  fade: 8
+  state:
+    CROSS: '70'
+    POD_C: 25 COLD
+    WALL: '0'
+  note: За яслями медленно проступает силуэт креста.
+- id: Q49
+  scene: '8'
+  at:
+    end: 177
+    'off': 0.5
+  approx_time: 1889.47
+  fade: 2
+  state:
+    POD_C: '0'
+    FRONT: '0'
+    ROOM: '0'
+    BACK: '0'
+    NARR: '0'
+    NARR_FOLLOW: 'off'
+    W_IRYNA: '0'
+    W_SOFIA: '0'
+    W_MAKSYM: '0'
+    W_ROMAN: '0'
+    W_KATYA: '0'
+    W_OLENA: '0'
+    W_SERHIY: '0'
+    W_NAZAR: '0'
+    CROSS: '60'
+  note: Полная темнота, только силуэт креста; тишина 10 с.
+- id: Q50
+  scene: '8'
+  at:
+    end: 178
+    'off': 0.3
+  approx_time: 1905.52
+  fade: 4
+  state:
+    CROSS: '20'
+    POD_C: 25 DAWN
+    BACK: 20 DAWN
+    FRONT: 10 DAWN
+  note: 'Первое предрассветное: ангел у накрытых яслей, Мария Магдалина.'
+- id: Q51
+  scene: '8'
+  at:
+    end: 180
+    'off': -0.8
+  approx_time: 1925.09
+  fade: 0.8
+  state:
+    CROSS: '0'
+    POD_L: 90 SUNRISE
+    POD_C: 95 SUNRISE
+    POD_R: 90 SUNRISE
+    FRONT: 80 SUNRISE
+    BACK: 85 SUNRISE
+    WALL: 60 GOLD
+    BEAM: 100 WHITE @TOMB
+    ROOM: 15 WARM
+    NARR: 12 NEUTRAL
+    NARR_FOLLOW: 'on'
+    W_IRYNA: 6 WARM_PRACT
+    W_SOFIA: 6 WARM_PRACT
+    W_MAKSYM: 6 WARM_PRACT
+    W_ROMAN: 6 WARM_PRACT
+    W_KATYA: 6 WARM_PRACT
+    W_OLENA: 6 WARM_PRACT
+    W_SERHIY: 6 WARM_PRACT
+    W_NAZAR: 6 WARM_PRACT
+  note: «Він живий!» — свет резко ярче, креста нет, тёплое утро. S14.
+- id: Q52
+  scene: '8'
+  at:
+    end: 181
+    'off': 0.3
+  approx_time: 1954.32
+  fade: 3
+  state:
+    ROOM: 75 WARM
+    POD_L: 20 SUNRISE
+    POD_C: 25 SUNRISE
+    POD_R: 20 SUNRISE
+    FRONT: 10 SUNRISE
+    BACK: 25 SUNRISE
+    WALL: 20 AMBER
+    BEAM: '0'
+  note: Кімната.
+- id: Q53
+  scene: '8'
+  at:
+    start: 184
+    'off': -0.8
+  approx_time: 1968.77
+  fade: 1.5
+  state:
+    W_IRYNA: 60 WARM_PRACT
+  note: Окно Ірини.
+- id: Q54
+  scene: '8'
+  at:
+    end: 184
+    'off': 0.3
+  approx_time: 1972.92
+  fade: 2
+  state:
+    W_IRYNA: 6 WARM_PRACT
+  note: Окно Ірини гаснет.
+- id: Q55
+  scene: '9'
+  at:
+    start: 187
+    'off': -4.0
+  approx_time: 2002.82
+  fade: 4
+  state:
+    POD_L: 8 WARM
+    POD_C: 10 WARM
+    POD_R: 8 WARM
+    FRONT: '0'
+    BACK: 10 WARM
+    ROOM: 15 WARM
+    WALL: 25 HOPE
+    W_IRYNA: 10 WARM_PRACT
+    W_SOFIA: 10 WARM_PRACT
+    W_MAKSYM: 10 WARM_PRACT
+    W_ROMAN: 10 WARM_PRACT
+    W_KATYA: 10 WARM_PRACT
+    W_OLENA: 10 WARM_PRACT
+    W_SERHIY: 10 WARM_PRACT
+    W_NAZAR: 10 WARM_PRACT
+  note: Подиум и кімната в полутьме; окна теплее, чем в сцене 2. S15.
+- id: Q56
+  scene: '9'
+  at:
+    start: 187
+    'off': -1.0
+  approx_time: 2005.82
+  fade: 1.5
+  state:
+    W_IRYNA: 75 WARM_PRACT
+  note: Окно Ірини; предыдущее остаётся в мягком свете (35).
+- id: Q57
+  scene: '9'
+  at:
+    start: 188
+    'off': -1.0
+  approx_time: 2029.4
+  fade: 1.5
+  state:
+    W_SERHIY: 75 WARM_PRACT
+    W_IRYNA: 35 WARM_PRACT
+  note: Окно Сергія; предыдущее остаётся в мягком свете (35).
+- id: Q58
+  scene: '9'
+  at:
+    start: 189
+    'off': -2.5
+  approx_time: 2043.53
+  fade: 1.5
+  state:
+    W_KATYA: 75 WARM_PRACT
+    W_SERHIY: 35 WARM_PRACT
+  note: Окно Каті; предыдущее остаётся в мягком свете (35).
+- id: Q59
+  scene: '9'
+  at:
+    start: 190
+    'off': -1.0
+  approx_time: 2061.61
+  fade: 1.5
+  state:
+    W_OLENA: 75 WARM_PRACT
+    W_KATYA: 35 WARM_PRACT
+  note: Окно Олени; предыдущее остаётся в мягком свете (35).
+- id: Q60
+  scene: '9'
+  at:
+    start: 191
+    'off': -1.0
+  approx_time: 2079.19
+  fade: 1.5
+  state:
+    W_ROMAN: 75 WARM_PRACT
+    W_OLENA: 35 WARM_PRACT
+  note: Окно Романа; предыдущее остаётся в мягком свете (35).
+- id: Q61
+  scene: '9'
+  at:
+    start: 192
+    'off': -2.5
+  approx_time: 2092.5
+  fade: 1.5
+  state:
+    W_SOFIA: 75 WARM_PRACT
+    W_ROMAN: 35 WARM_PRACT
+  note: Окно Софії; предыдущее остаётся в мягком свете (35).
+- id: Q62
+  scene: '9'
+  at:
+    start: 193
+    'off': -1.0
+  approx_time: 2118.54
+  fade: 1.5
+  state:
+    W_MAKSYM: 75 WARM_PRACT
+    W_SOFIA: 35 WARM_PRACT
+  note: Окно Максима; предыдущее остаётся в мягком свете (35).
+- id: Q63
+  scene: '9'
+  at:
+    start: 194
+    'off': -1.0
+  approx_time: 2134.66
+  fade: 1.5
+  state:
+    W_NAZAR: 75 WARM_PRACT
+    W_MAKSYM: 35 WARM_PRACT
+  note: Окно Назара; предыдущее остаётся в мягком свете (35).
+- id: Q64
+  scene: '9'
+  at:
+    end: 194
+    'off': 0.3
+  approx_time: 2145.47
+  fade: 3
+  state:
+    W_IRYNA: 22 WARM_PRACT
+    W_SOFIA: 22 WARM_PRACT
+    W_MAKSYM: 22 WARM_PRACT
+    W_ROMAN: 22 WARM_PRACT
+    W_KATYA: 22 WARM_PRACT
+    W_OLENA: 22 WARM_PRACT
+    W_SERHIY: 22 WARM_PRACT
+    W_NAZAR: 22 WARM_PRACT
+    ROOM: 65 WARM
+  note: Окна тускнеют, но не гаснут; кімната.
+- id: Q64.5
+  scene: '9'
+  at:
+    start: 196
+    'off': 4.6
+  approx_time: 2155.84
+  fade: 0.3
+  state:
+    W_KATYA: BUMP 45 hold 1.5 out 1.5
+  note: Отлуние на слове «втомлені» (точку подстроить на слух).
+- id: Q65
+  scene: '10'
+  at:
+    start: 200
+    'off': -2.0
+  approx_time: 2206.34
+  fade: 5
+  state:
+    ROOM: 85 WARM
+    WALL: 35 AMBER
+    BACK: 30 WARM
+    POD_C: 15 WARM
+  note: Кімната теплеет. S16.
+- id: Q66
+  scene: '10'
+  at:
+    sfx: 53_lights_on
+    'off': 0.3
+  approx_time: 2282.9
+  fade: 0.0
+  state:
+    GARLAND: 'ON'
+    ROOM: 90 WARM
+    W_IRYNA: 90 WARM_PRACT
+    W_SOFIA: 90 WARM_PRACT
+    W_MAKSYM: 90 WARM_PRACT
+    W_ROMAN: 90 WARM_PRACT
+    W_KATYA: 90 WARM_PRACT
+    W_OLENA: 90 WARM_PRACT
+    W_SERHIY: 90 WARM_PRACT
+    W_NAZAR: 90 WARM_PRACT
+  note: ГИРЛЯНДА вспыхивает (реле) + одновременно все 8 окон. S17.
+- id: Q66.3
+  scene: '10'
+  at:
+    sfx: 53_lights_on
+    'off': 3.3
+  approx_time: 2285.9
+  fade: 20
+  state:
+    FRONT: 90 WARM
+    POD_L: 80 WARM
+    POD_C: 85 WARM
+    POD_R: 80 WARM
+    BACK: 70 GOLD
+    WALL: 50 GOLD
+    STAR: '100'
+    BEAM: 60 GOLD @STAR
+    W_IRYNA: 40 WARM_PRACT
+    W_SOFIA: 40 WARM_PRACT
+    W_MAKSYM: 40 WARM_PRACT
+    W_ROMAN: 40 WARM_PRACT
+    W_KATYA: 40 WARM_PRACT
+    W_OLENA: 40 WARM_PRACT
+    W_SERHIY: 40 WARM_PRACT
+    W_NAZAR: 40 WARM_PRACT
+  note: '20 с: окна выходят на авансцену, возвращаются библейские герои — «уся сцена одна».'
+- id: Q66.6
+  scene: '10'
+  at:
+    start: 222
+    'off': -1.0
+  approx_time: 2368.72
+  fade: 3
+  state:
+    HOUSE: '30'
+  note: 'Оповідач обращается к залу: «Христос народився!» — зал немного подсвечен.'
+- id: Q67
+  scene: '10'
+  at:
+    end: 225
+    'off': 1.5
+  approx_time: 2395.82
+  fade: 6
+  state:
+    FRONT: 100 WARM
+    POD_L: 100 WARM
+    POD_C: 100 WARM
+    POD_R: 100 WARM
+    ROOM: 100 WARM
+    BACK: 90 GOLD
+    WALL: 70 GOLD
+    HOUSE: '100'
+  note: 'Финальная песня S18 (живая): полный тёплый свет на сцене и в зале.'
+- id: BOWS
+  scene: После
+  at: manual
+  approx_time: null
+  fade: 2
+  state:
+    FRONT: 100 WARM
+    BACK: 100 GOLD
+    BEAM: '0'
+    HOUSE: '60'
+  note: Поклон. Вручную.
+- id: GIFTS
+  scene: После
+  at: manual
+  approx_time: null
+  fade: 3
+  state:
+    HOUSE: '100'
+    FRONT: 70 WARM
+    BACK: 40 WARM
+  note: Раздача подарков. Вручную.
+- id: ALARM
+  scene: Авар.
+  at: manual
+  approx_time: null
+  fade: 0
+  state:
+    HOUSE: '100'
+    FRONT: 100 WHITE
+    ROOM: 100 WHITE
+    BACK: 100 WHITE
+    BEAM: '0'
+    NARR_FOLLOW: 'off'
+  note: 'Экстренная кнопка (тревога/эвакуация): всё белое, зал полностью. Игнорирует таймкод.'

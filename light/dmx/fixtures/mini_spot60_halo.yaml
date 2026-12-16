@@ -1,0 +1,67 @@
+# Free Color MINI SPOT 60 HALO — голова SPOT 60 Вт + кольцо (light strips)
+# Источники:
+#   1) Бумажная инструкция прибора «60W Mini Moving Head Gobo Light (with light strips)»,
+#      фото от Michael 2026-12-08 — ГЛАВНЫЙ источник для 12ch (это ваш реальный прибор).
+#   2) MagicQ-файл производителя (freecolor.lighting) — для 10ch и как сверка.
+# Расхождение: по файлу производителя ch7 — shutter (0-31 закрыт, 32-63 открыт...),
+#   по бумажной инструкции ch7 — "Strobe 0-255 медленно→быстро". Ставим 0 и проверяем на месте:
+#   если при ch7=0 луча нет — поменять default на 40 (open по файлу производителя).
+# Меню прибора: Addr A001-A512, CHnd 12CH/10CH, bLAnd (bLAc = гасить без DMX / HoLd = держать кадр).
+
+name: Free Color MINI SPOT 60 HALO
+short: spot60
+manufacturer: Free Color
+pan_range_deg: 540
+tilt_range_deg: 270
+
+modes:
+  "12ch":
+    channels:
+      - {type: pan}
+      - {type: pan_fine}
+      - {type: tilt}
+      - {type: tilt_fine}
+      - type: color_wheel
+        snap: true
+        default: 0
+        notes: "0-9 белый, 10-139 выбор цвета (позиции 7 цветов проверить), 140-255 авто медленно→быстро"
+        ranges: {white: [0, 9], select: [10, 139], auto_slow_to_fast: [140, 255]}
+      - type: gobo
+        snap: true
+        default: 0
+        ranges: {open: [0, 7], fixed: [8, 63], shaking: [64, 127], auto_slow_to_fast: [128, 255]}
+      - type: strobe
+        default: 0
+        guess: true
+        notes: "По инструкции 0-255 строб медленно→быстро; предполагаем 0 = без строба (проверить!)"
+        ranges: {strobe_slow_to_fast: [8, 255]}
+      - {type: dimmer}
+      - {type: pt_speed, default: 0, notes: "Скорость моторов: 0 = быстро, 255 = медленно"}
+      - type: auto_mode
+        snap: true
+        default: 0
+        notes: "0-59 = ручное управление (держать тут для скриптов!)"
+        ranges: {manual: [0, 59], auto_fast: [60, 134], auto_slow: [135, 159], sound: [160, 255]}
+      - type: control
+        snap: true
+        default: 0
+        notes: "Узоры движения и сброс"
+        ranges: {none: [0, 20], x_motion: [21, 100], y_motion: [101, 200], xy_motion: [201, 249], reset: [250, 255]}
+      - type: ring
+        snap: true
+        default: 0
+        notes: "Кольцо HALO: 0-4 выкл (предположение), 5-109 выбор цвета, 110-255 авто"
+        ranges: {off: [0, 4], select: [5, 109], auto: [110, 255]}
+  "10ch":
+    notes: "По бумажной инструкции (фото от Michael, 2026-12-08). Те же функции, что 12ch, без точных pan/tilt."
+    channels:
+      - {type: pan}
+      - {type: tilt}
+      - {type: color_wheel, snap: true, default: 0, ranges: {white: [0, 9], select: [10, 139], auto_slow_to_fast: [140, 255]}}
+      - {type: gobo, snap: true, default: 0, ranges: {open: [0, 7], fixed: [8, 63], shaking: [64, 127], auto_slow_to_fast: [128, 255]}}
+      - {type: strobe, default: 0, guess: true, ranges: {strobe_slow_to_fast: [8, 255]}, notes: "0 = без строба? проверить"}
+      - {type: dimmer}
+      - {type: pt_speed, default: 0}
+      - {type: auto_mode, snap: true, default: 0, ranges: {manual: [0, 59], auto_fast: [60, 134], auto_slow: [135, 159], sound: [160, 255]}}
+      - {type: control, snap: true, default: 0, ranges: {none: [0, 20], x_motion: [21, 100], y_motion: [101, 200], xy_motion: [201, 249], reset: [250, 255]}}
+      - {type: ring, snap: true, default: 0, ranges: {off: [0, 4], select: [5, 109], auto: [110, 255]}}

@@ -1,0 +1,20 @@
+# Позиции: beam = Mini Spot на сцене, spot = голова в зал (K200). [pan, tilt], aim ИМЯ.
+beam:
+  SOURCE: [-96, -128]
+  ANGEL_L: [-102, -131]
+  JOSEPH: [-90, -131]
+  ANGEL_FIELD: [-96, -134]
+  ANGELS: [-96, -131]
+  STAR: [-96, -118]
+  JOSEPH_HOUSE: [-96, -129]
+  TOMB: [-96, -129]
+  NARR: [-118, -139]
+spot:
+  P_IRYNA: [0, -60]
+  P_SOFIA: [0, -60]
+  P_MAKSYM: [0, -60]
+  P_ROMAN: [0, -60]
+  P_KATYA: [0, -60]
+  P_OLENA: [0, -60]
+  P_SERHIY: [0, -60]
+  P_NAZAR: [0, -60]

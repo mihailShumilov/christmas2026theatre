@@ -1,0 +1,86 @@
+# Free Color WASH 243 — LED-бар 24×3 Вт RGB 3-в-1, 8 сегментов, 25°
+# Источник: официальный архив free-color_wash-243.zip (MagicQ personality 7/8/12/24 ch),
+#   freecolor.lighting/product/wash-243/, расшифрован 2026-12-08.
+# Достоверность: high. 8ch сверен с бумажной инструкцией (фото от Michael, 2026-12-08): совпадает.
+# Режим выбирается буквой адреса на дисплее: A=2ch, C=3ch, d=4ch, E=6ch, H=8ch, L=12ch, P=24ch.
+# В бумажной таблице 8ch описаны только 7 каналов; 8-й по файлу производителя — Reserved.
+# Сегменты: 12ch = 4 группы RGB, 24ch = 8 сегментов RGB (слева направо — проверить на приборе).
+
+name: Free Color WASH 243
+short: wash243
+manufacturer: Free Color
+# Баланс белого. На реальных барах R=G=B=255 даёт фиолетовый (зелёный диод слабее).
+# Подобрать: `python -m dmxlight rgb bars 255 255 255`, уменьшать R и B, пока не станет белым,
+# затем вписать сюда доли (значение/255).
+# Подобрано на месте 2026-12-10 (Michael): белый = R160 G255 B100.
+white_balance: {red: 0.627, green: 1.0, blue: 0.392}
+modes:
+  "8ch":
+    channels:
+      - {type: dimmer}
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - type: strobe
+        default: 0
+        ranges: {open: [0, 6], strobe_slow_to_fast: [7, 255]}
+      - type: macro
+        snap: true
+        default: 0
+        notes: "Встроенные цвета и программы"
+        ranges:
+          no_fx: [0, 11]
+          red: [12, 23]
+          green: [24, 35]
+          blue: [36, 47]
+          yellow: [48, 59]
+          purple: [60, 71]
+          cyan: [72, 83]
+          white: [84, 95]
+          prog_fx_1: [96, 107]
+          prog_fx_2: [108, 119]
+          prog_fx_3: [120, 132]
+          prog_fx_4: [133, 143]
+          prog_fx_5: [144, 155]
+          prog_fx_6: [156, 167]
+          prog_fx_7: [168, 179]
+          prog_fx_8: [180, 191]
+          prog_fx_9: [192, 203]
+          prog_fx_10: [204, 217]
+          prog_fx_11: [218, 227]
+          prog_fx_12: [228, 239]
+          prog_fx_13: [240, 251]
+          sound: [252, 255]
+      - {type: macro_speed, default: 0, notes: "Скорость смены цвета/программы"}
+      - {type: reserved, default: 0}
+  "7ch":
+    notes: "То же, что 8ch, без последнего резервного канала."
+    channels:
+      - {type: dimmer}
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - type: strobe
+        default: 0
+        ranges: {open: [0, 6], strobe_slow_to_fast: [7, 255]}
+      - {type: macro, snap: true, default: 0, notes: "См. 8ch (те же диапазоны)"}
+      - {type: macro_speed, default: 0}
+  "12ch":
+    notes: "4 группы по RGB, без диммера (яркость считает библиотека)."
+    channels:
+      - {type: red, cell: 1}
+      - {type: green, cell: 1}
+      - {type: blue, cell: 1}
+      - {type: red, cell: 2}
+      - {type: green, cell: 2}
+      - {type: blue, cell: 2}
+      - {type: red, cell: 3}
+      - {type: green, cell: 3}
+      - {type: blue, cell: 3}
+      - {type: red, cell: 4}
+      - {type: green, cell: 4}
+      - {type: blue, cell: 4}
+  "24ch":
+    notes: "8 сегментов по RGB — пиксельный режим для бегущих эффектов."
+    pixel_cells: 8
+    channels_per_cell: [red, green, blue]

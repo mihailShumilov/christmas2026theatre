@@ -9,6 +9,7 @@
 | [`production-bible.md`](production-bible.md) | Канон: текущее решение, бриф, общие правила и запреты |
 | [`script/svyato/full-v2.md`](script/svyato/full-v2.md) | **Текущий сценарий** (редакция 2) |
 | [`light/lighting-tz.md`](light/lighting-tz.md) | ТЗ на автоматический свет, v2 |
+| [`light/dmx/README.md`](light/dmx/README.md) | Программа света: установка, запуск, инструкция оператора |
 
 ## Структура
 ```
@@ -17,6 +18,7 @@ script/
   svyato/                текущий сценарий «Я просто хочу свята…»: plan, full-v1, full-v2
   archive/               отложенные варианты: offline, yakby («Якби я був там»), dubl («Різдво. Дубль перший»)
 light/                   свет: ТЗ, список сигналов (cues), видео-пульсы контрового
+  dmx/                   программа света (Python, ultraDMX MAX): запуск — light/dmx/README.md
 sound/                   звук: музыка и SFX, озвучка голосами (ElevenLabs → Logic)
 video/                   видео для проектора: окна (сц. 2 и 9), творение (сц. 3), сцена 8
 concepts/                все концепты и разборы критиков

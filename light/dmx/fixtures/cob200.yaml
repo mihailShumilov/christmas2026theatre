@@ -1,0 +1,56 @@
+# Free Color COB200 — LED прожектор COB 200 Вт, 60°. Есть ДВЕ версии:
+#   * COB200 RGBW — DMX 4/8 ch (на сайте также встречается "4/9")
+#   * COB200 White — тёплый+холодный (3200K/5700K), DMX 2/6 ch
+# Источник: только описания freecolor.lighting/product/cob200-rgbw/ и /cob200-white/.
+#   Файла каналов производитель не выложил.
+# Достоверность: RGBW 4ch/8ch — high (инструкция прибора, фото от пользователя 2026-12-08).
+#   White 2ch/6ch — GUESS (у нас RGBW, оставлено на всякий случай).
+# Полезно в меню прибора: d-Ho = Ho (при пропаже DMX держать последний кадр), S-SL = скорость диммирования.
+
+name: Free Color COB200
+short: cob200
+manufacturer: Free Color
+modes:
+  "rgbw_4ch":
+    notes: "На дисплее d001..d512 (d = 4-канальный режим). Источник: инструкция прибора (фото от Michael)."
+    channels:
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - {type: white}
+  "rgbw_8ch":
+    notes: "На дисплее A001..A512 (A = 8-канальный режим). Источник: инструкция прибора (фото от Michael, 2026-12-08)."
+    channels:
+      - {type: dimmer}
+      - {type: red}
+      - {type: green}
+      - {type: blue}
+      - {type: white}
+      - type: strobe
+        default: 0
+        ranges: {open: [0, 4], strobe_slow_to_fast: [5, 255]}
+      - type: macro
+        snap: true
+        default: 0
+        notes: "Выбор функции. 0-50 = ручное управление каналами 1-6 (держать тут для скриптов!)"
+        ranges:
+          manual: [0, 50]
+          fixed_colors: [51, 100]
+          jump: [101, 150]
+          gradate: [151, 200]
+          pulse: [201, 250]
+          sound: [251, 255]
+      - {type: macro_speed, default: 0, notes: "Скорость медленно→быстро; в режиме fixed_colors выбирает цвет"}
+  "white_2ch":
+    channels:
+      - {type: cold}
+      - {type: warm}
+  "white_6ch":
+    guess: true
+    channels:
+      - {type: dimmer}
+      - {type: cold}
+      - {type: warm}
+      - {type: strobe, default: 0}
+      - {type: macro, snap: true, default: 0, guess: true}
+      - {type: macro_speed, default: 0, guess: true}

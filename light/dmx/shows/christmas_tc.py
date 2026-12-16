@@ -1,0 +1,1485 @@
+"""Рождественская постановка 2026 — свет по часам фонограммы (по ТЗ звукового проекта).
+
+Фонограмма идёт mp3 с другого устройства, поэтому у программы свои часы «времени спектакля».
+Оператор запускает их одновременно с mp3 (start), по ходу может подстроить (+0.5, =Q18).
+Время сигналов — из таймлайна звукового проекта (t=0 = начало mp3, см. mp3_offset в rig_map.yaml).
+
+Список сигналов: light/cues.draft.yaml репозитория постановки (ТЗ v2, без правок) — путь в rig_map.yaml → files.
+Видео-слой: light/video-pulses.yaml: пока идёт клип, контровой (PAR у стены)
+    светит в цвете видео и пульсирует на ударных словах.
+Концы реплик «по реальному звуку»: shows/christmas_tc/data/line_ends.csv (пересчёт: python shows/christmas_tc.py build).
+Как группы ТЗ ложатся на наши приборы: shows/christmas_tc/rig_map.yaml.
+Позиции луча: shows/christmas_tc/positions.yaml (наводятся командой aim).
+
+Запуск спектакля:
+    python -m dmxlight run shows/christmas_tc.py            (с адаптером)
+    python -m dmxlight run shows/christmas_tc.py --dry-run  (без адаптера)
+Проверка и печать без света:
+    python shows/christmas_tc.py check        — привязки → время, предупреждения
+    python shows/christmas_tc.py sheet        — карточка сигналов (docs/christmas_tc_sheet.md)
+    python shows/christmas_tc.py at 21:05     — что горит в этот момент
+    python shows/christmas_tc.py build        — пересчитать концы реплик по stems/lines (после правки звука)
+
+Команды в шоу (набрать и Enter):
+  Часы фонограммы (основной режим):
+    start        часы пошли с начала — одновременно с Play на mp3
+    start 3      отсчёт 3-2-1, на «ПУСК» нажать Play на mp3
+    p            пауза / продолжить (если mp3 поставили на паузу) — свет держится
+    +0.5 / -1    подвинуть часы вперёд / назад на столько секунд
+    =Q18 или Q18 «сигнал Q18 ровно сейчас»: часы встают на время Q18 (подстройка по слуху)
+    =21:05       ПЕРЕЙТИ К ВРЕМЕНИ mp3 (мм:сс, мм:сс.с, ч:мм:сс; можно без «=»: 21:05).
+                 Свет сразу встаёт как в этой точке (все сигналы до неё, видео, эффекты) и идёт дальше.
+                 Работает из любого режима (из ручного — переходит на часы). Часы стояли — p пустить.
+    t 21:05      то же; t 1265.5 — в секундах от начала mp3
+    Enter        показать: время, текущий и следующий сигнал
+  Запасной ручной режим:
+    man          ручной режим: Enter = GO (следующий сигнал), b = назад, Q18 = перейти
+    clock        вернуться к часам (с текущего сигнала)
+    tc           таймкод MTC из Logic (если когда-нибудь понадобится)
+  Всегда:
+    h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
+    pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
+    alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
+    bo           BLACKOUT (ещё раз — вернуть)
+    m 80         grand master 80 %
+    fx           эффекты (мерцание, волны, вспышки) выкл/вкл — shows/christmas_tc/effects.yaml
+    pulse        пульсы видео-слоя выкл/вкл (выкл — контровой держит base)
+    pg 120       сила пульсов 0–150 %
+    s            уровни групп сейчас
+    aim SOURCE   навести луч (позиции из positions.yaml), сохранить; aim P_IRYNA — голова в зал (когда будет)
+    list         список сигналов
+    q            выход
+"""
+from __future__ import annotations
+
+import bisect
+import csv
+import datetime as _dt
+import json
+import math
+import os
+import sys
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DIR = os.path.join(HERE, "christmas_tc")
+sys.path.insert(0, os.path.dirname(HERE))
+
+import yaml  # noqa: E402
+
+from dmxlight.timecode import MtcClock, parse_tc  # noqa: E402
+
+SPOT_POSITIONS = ["P_IRYNA", "P_SOFIA", "P_MAKSYM", "P_ROMAN", "P_KATYA", "P_OLENA", "P_SERHIY", "P_NAZAR"]
+
+
+def _load(name):
+    with open(os.path.join(DIR, name), encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def scurve(x: float) -> float:
+    x = 0.0 if x <= 0 else 1.0 if x >= 1 else x
+    return x * x * (3 - 2 * x)
+
+
+def fmt(t):
+    if t is None:
+        return "  —  "
+    sign = "-" if t < 0 else ""
+    t = abs(t)
+    return f"{sign}{int(t // 60):02d}:{t % 60:04.1f}"
+
+
+def parse_time(s: str) -> float:
+    """'21:05' | '21:05.5' | '1:02:03' | '1265.5' → секунды."""
+    parts = [float(x) for x in s.strip().replace(",", ".").split(":")]
+    t = 0.0
+    for x in parts:
+        t = t * 60 + x
+    return t
+
+
+# =============================== ДАННЫЕ =======================================
+
+class Show:
+    def __init__(self):
+        self.map = _load("rig_map.yaml")
+        self.pos = _load("positions.yaml")
+        raw = _load(self.map.get("files", {}).get("cues", "cues.yaml"))
+        self.cues_raw = raw["cues"]
+        self.zero = parse_tc(self.map["data"].get("timeline_zero", "01:00:00:00"), self.map["data"].get("fps", 25))
+        self.palettes = {k: {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": v[3] / 255}
+                         for k, v in self.map["palettes"].items()}
+        self.warnings, self.errors = [], []
+        self.source = self._load_timeline()
+        self.cues = self._resolve()
+        self.manual = {c["id"]: c for c in self.cues if c["time"] is None}
+        self.timed = [c for c in self.cues if c["time"] is not None]
+        self.times = [c["time"] for c in self.timed]
+        self.pulse_gain, self.pulses_on = float(self.map.get("video", {}).get("gain", 1.0)), True
+        self._compile()
+        self.video = Video(self)
+        self.effects = Effects(self)
+
+    # --- таймлайн звукового проекта -----------------------------------------
+    def _load_timeline(self):
+        self.lines, self.fx = {}, {}
+        tl_paths = [os.path.expanduser(self.map["data"]["timeline"]), os.path.join(DIR, "data", "timeline.csv")]
+        fx_paths = [os.path.expanduser(self.map["data"]["fx"]), os.path.join(DIR, "data", "fx2.json")]
+        src = None
+        for p in tl_paths:
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    for row in csv.DictReader(f):
+                        n = int(row["n"])
+                        st, sl = float(row["start"]), float(row["slot"])
+                        self.lines[n] = {"start": st, "end": st + sl, "speaker": row["speaker"].strip()}
+                src = p
+                break
+        for p in fx_paths:
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    for item in json.load(f)["sfx"]:
+                        self.fx[item["id"]] = item["t"]
+                break
+        self.music = {}
+        for p in [os.path.expanduser(self.map["data"].get("music", "")), os.path.join(DIR, "data", "fx.json")]:
+            if p and os.path.isfile(p):
+                with open(p, encoding="utf-8") as f:
+                    for item in json.load(f).get("music", []):
+                        self.music[item["id"]] = item["t"]
+                break
+        if src is None:
+            self.warnings.append("timeline.csv не найден — время берётся из approx_time в cues.yaml")
+        else:
+            self._load_line_ends()
+        return src
+
+    def _load_line_ends(self):
+        """ТЗ v2: «конец реплики» = конец реального звука (файл stems/lines, хвост тише −45 dBFS).
+        Посчитано заранее в data/line_ends.csv (build). Если строка не от этого таймлайна — конец по slot."""
+        for ln in self.lines.values():
+            ln["slot_end"] = ln["end"]
+        path = os.path.join(DIR, "data", "line_ends.csv")
+        if not os.path.exists(path):
+            self.warnings.append("нет data/line_ends.csv — концы реплик по slot (неточно); python shows/christmas_tc.py build")
+            return
+        stale = []
+        with open(path, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                n = int(row["n"])
+                if n not in self.lines:
+                    continue
+                if abs(float(row["start"]) - self.lines[n]["start"]) > 0.01:
+                    stale.append(n)
+                    continue
+                self.lines[n]["end"] = float(row["end_real"])
+        if stale:
+            self.warnings.append(f"line_ends.csv от другого таймлайна для реплик {stale[:8]}… — концы по slot; "
+                                 "запустите: python shows/christmas_tc.py build")
+
+    def _ref_time(self, t):
+        if isinstance(t, dict):
+            if "before" in t:
+                return self.lines[t["before"]]["start"] + t.get("off", 0)
+            return self.lines[t["after"]]["end"] + t.get("off", 0)
+        return float(t)
+
+    def anchor_time(self, at):
+        """Привязка {t|start|end|sfx|music, off} → секунды (KeyError, если не найдена)."""
+        off = float(at.get("off", 0) or 0)
+        if "t" in at:
+            return float(at["t"])
+        if not self.lines:
+            raise KeyError("нет таймлайна")
+        if "start" in at:
+            return self.lines[int(at["start"])]["start"] + off
+        if "end" in at:
+            return self.lines[int(at["end"])]["end"] + off
+        if "sfx" in at:
+            return self._fx_time(at["sfx"]) + off
+        if "music" in at:
+            return self._ref_time(self.music[at["music"]]) + off
+        raise KeyError(f"непонятная привязка {at}")
+
+    def _fx_time(self, sid):
+        return self._ref_time(self.fx[sid])
+
+    def _resolve(self):
+        out = []
+        for c in self.cues_raw:
+            at, t = c["at"], None
+            if at != "manual":
+                try:
+                    if not self.lines and "t" not in at:
+                        raise KeyError("нет таймлайна")
+                    t = self.anchor_time(at)
+                except KeyError as e:
+                    if c.get("approx_time") is None:
+                        self.errors.append(f"{c['id']}: не могу найти время ({e})")
+                        continue
+                    t = float(c["approx_time"])
+                    if self.lines:
+                        self.warnings.append(f"{c['id']}: привязка {at} не найдена ({e}), беру approx_time")
+                if c.get("approx_time") is not None and abs(t - float(c["approx_time"])) > 0.25:
+                    self.warnings.append(f"{c['id']}: время {fmt(t)} ≠ черновику {fmt(c['approx_time'])} "
+                                         "(таймлайн изменился?)")
+            out.append({"id": str(c["id"]), "scene": str(c.get("scene", "")), "time": t,
+                        "fade": float(c.get("fade") or 0), "state": c.get("state") or {},
+                        "note": c.get("note", ""), "at": at})
+        timed = sorted([c for c in out if c["time"] is not None], key=lambda c: c["time"])
+        for a, b in zip(timed, timed[1:]):
+            if b["time"] - a["time"] < 0.5:
+                self.warnings.append(f"{a['id']} и {b['id']} ближе 0,5 с ({fmt(a['time'])})")
+        return timed + [c for c in out if c["time"] is None]
+
+    # --- разбор значений ------------------------------------------------------
+    def parse_value(self, cid, group, v):
+        """'75 WARM @ANGEL_L' | '0' | 'BUMP 40 hold 1.5 out 1.5' | 'ON' -> dict"""
+        s = str(v).strip()
+        if s.lower() in ("on", "off"):
+            return {"level": 1.0 if s.lower() == "on" else 0.0, "switch": True}
+        toks = s.split()
+        if toks[0].upper() == "BUMP":
+            d = {"bump": float(toks[1]) / 100, "hold": 1.5, "out": 1.5}
+            rest = []
+            for tok in toks[2:]:
+                if tok.startswith("@"):
+                    d["pos"] = tok[1:]
+                else:
+                    rest.append(tok)
+            for k, val in zip(rest[0::2], rest[1::2]):
+                d[k] = float(val)
+            return d
+        d = {"level": float(toks[0]) / 100}
+        for tok in toks[1:]:
+            if tok.startswith("@"):
+                d["pos"] = tok[1:]
+                if d["pos"] not in self.pos["beam"] and d["pos"] not in self.pos.get("spot", {}):
+                    self.errors.append(f"{cid}: нет позиции {tok} (positions.yaml)")
+            else:
+                if tok not in self.palettes:
+                    self.errors.append(f"{cid} {group}: нет палитры {tok}")
+                d["color"] = tok
+        return d
+
+    # --- компиляция в дорожки ------------------------------------------------
+    def _compile(self):
+        """Каждая группа -> список событий (t, level, color, fade). Плюс BUMP, луч, NARR_FOLLOW."""
+        split = self.map.get("split", {})
+        ro = self.map.get("room_only")
+        known = (set(self.map["groups"]) | set(self.map["no_fixture"]) | set(split)
+                 | {"BEAM", "SPOT", "NARR_FOLLOW"})
+        self.tracks, self.bumps, self.beam_ev, self.follow_ev, self.hints = {}, [], [], [], []
+        self.spot_ev = []
+        self.room_only_cues = []
+        tgt, split_base = {}, {}
+        for c in self.timed:
+            for g, v in c["state"].items():
+                if g in known and g != "NARR_FOLLOW":
+                    d = self.parse_value(c["id"], g, v)
+                    if "level" in d:
+                        tgt[g] = d["level"]
+            room_only = bool(ro) and tgt.get("ROOM", 0) >= ro["room_min"] and all(
+                tgt.get(x, 0) <= ro["stage_max"] for x in ro["stage"])
+            if room_only:
+                self.room_only_cues.append(c["id"])
+                # то, что сигнал не упомянул, на остальной сцене тоже гасим
+                for g, (room_g, rest_g) in split.items():
+                    if g not in c["state"] and self.tracks.get(rest_g) and self.tracks[rest_g][-1][1] > 0:
+                        self.tracks[rest_g].append([c["time"], 0.0, None, c["fade"], c["id"]])
+            # BACK/WALL: на стороне кімнати не ярче самой кімнати; на другой стороне — 0, если играет только кімната
+            for g, (room_g, rest_g) in split.items():
+                d = None
+                if g in c["state"]:
+                    d = self.parse_value(c["id"], g, c["state"][g])
+                    if "bump" in d:
+                        d = None
+                if d is not None:
+                    split_base[g] = d["level"]
+                    self.tracks.setdefault(rest_g, []).append(
+                        [c["time"], 0.0 if room_only else d["level"], d.get("color"), c["fade"], c["id"]])
+                if d is not None or "ROOM" in c["state"]:
+                    lvl = min(split_base.get(g, 0.0), tgt.get("ROOM", 0.0))
+                    room_tr = self.tracks.setdefault(room_g, [])
+                    if d is not None or not room_tr or abs(room_tr[-1][1] - lvl) > 0.001:
+                        room_tr.append([c["time"], lvl, d.get("color") if d else None, c["fade"], c["id"]])
+            for g, v in c["state"].items():
+                if g in split:
+                    continue
+                if g not in known:
+                    self.errors.append(f"{c['id']}: неизвестная группа {g}")
+                    continue
+                if g == "NARR_FOLLOW":
+                    self.follow_ev.append((c["time"], str(v).lower() == "on"))
+                    continue
+                d = self.parse_value(c["id"], g, v)
+                if "bump" in d:
+                    self.bumps.append((g, c["time"], c["fade"], d))
+                    if g == "SPOT":
+                        self.spot_ev.append((c["time"], d["bump"], c["fade"], d.get("pos"), c["id"], d))
+                    continue
+                if g == "SPOT":
+                    self.spot_ev.append((c["time"], d["level"], c["fade"], d.get("pos"), c["id"], None))
+                    d.setdefault("color", self.map["spot_head"]["color"])
+                if g == "BEAM":
+                    self.beam_ev.append((c["time"], d, c["fade"], c["id"]))
+                    continue
+                if g in self.map["no_fixture"]:
+                    self.hints.append((c["time"], g, d["level"], c["id"]))
+                    continue
+                lvl, col = d["level"], d.get("color")
+                if g == "NARR":   # Оповідач: свой уровень и цвет из rig_map (narr_follow.base / color)
+                    nf = self.map["narr_follow"]
+                    lvl = min(lvl, nf.get("base", lvl))
+                    col = nf.get("color", col)
+                self.tracks.setdefault(g, []).append([c["time"], lvl, col, c["fade"], c["id"]])
+        self._narr_beam()
+        self._beam_dark_moves()
+        # готовим дорожки: стартовые значения, цвет «как был», проверка наложения фейдов
+        self.prepared = {}
+        for g, evs in self.tracks.items():
+            evs.sort(key=lambda e: e[0])
+            prev_color = self.map["cross_color"] if g == "CROSS" else "WARM"
+            if g == "SPOT":
+                prev_color = self.map["spot_head"]["color"]
+            lst, lvl0, col0 = [], 0.0, self.palettes[prev_color]
+            for i, (t, lvl, color, fade, cid) in enumerate(evs):
+                if lst:
+                    lvl0, col0 = self._eval_ev(lst[-1], t)
+                    pt, pf = lst[-1]["t"], lst[-1]["fade"]
+                    if pt + pf > t + 0.05:
+                        self.warnings.append(f"{cid} {g}: фейд предыдущего сигнала ({lst[-1]['id']}) не успел закончиться")
+                if g == "CROSS":
+                    color = self.map["cross_color"]
+                col1 = self.palettes[color] if color else (lst[-1]["c1"] if lst else col0)
+                lst.append({"t": t, "fade": fade, "l0": lvl0, "l1": lvl, "c0": col0, "c1": col1, "id": cid})
+            self.prepared[g] = lst
+        self.follow_ev.sort()
+        self._spot_plan()
+        self.narr_lines = [(ln["start"], ln["end"]) for n, ln in sorted(self.lines.items())
+                           if ln["speaker"] == self.map["narr_follow"]["speaker"]]
+
+    def _spot_plan(self):
+        """Голова в зал (SPOT): когда горит и где стоит. Переезд — только в темноте, сразу после того,
+        как луч погас (предустановка). check: хватает ли темноты на переезд (угол / скорость + 0,3 с)."""
+        cfg = self.map["spot_head"]
+        lit, cur = [], None            # [начало, конец, позиция, сигнал]
+        for t, lvl, fade, pos, cid, bump in sorted(self.spot_ev, key=lambda e: e[0]):
+            if bump is not None:
+                lit.append([t, t + fade + bump["hold"] + bump["out"], pos or (lit[-1][2] if lit else None), cid])
+                continue
+            if lvl > 0:
+                if cur is not None and pos and pos != cur[2]:
+                    self.warnings.append(f"{cid}: SPOT переезжает горящим ({cur[2]} → {pos})")
+                if cur is None:
+                    cur = [t, None, pos or (lit[-1][2] if lit else None), cid]
+            elif cur is not None:
+                cur[1] = t + fade
+                lit.append(cur)
+                cur = None
+        if cur is not None:
+            cur[1] = 1e9
+            lit.append(cur)
+        lit.sort(key=lambda x: x[0])
+        self.spot_lit = lit
+        self.spot_pos = []             # (t, позиция)
+        self.spot_moves = []           # (сигнал, темнота с, нужно с)
+        prev_end, prev_pos = -1e9, None
+        for a, b, pos, cid in lit:
+            if pos is None:
+                self.errors.append(f"{cid}: SPOT без позиции (@P_…)")
+                continue
+            if pos != prev_pos:
+                self.spot_pos.append((prev_end, pos))
+                if prev_pos is not None:
+                    p0 = self.pos.get("spot", {}).get(prev_pos, [0, 0])
+                    p1 = self.pos.get("spot", {}).get(pos, [0, 0])
+                    need = max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1])) / float(cfg.get("speed", 120)) + 0.3
+                    gap = a - prev_end
+                    self.spot_moves.append((cid, gap, need, prev_pos, pos))
+                    if gap < max(need, float(cfg.get("warn_below", 1.5))):
+                        self.warnings.append(f"{cid}: голова в зал едет {prev_pos} → {pos} за {gap:.2f} с темноты "
+                                             f"(нужно ≈{need:.2f} с по заглушкам позиций) — ПРОВЕРИТЬ НА МЕСТЕ")
+            prev_end, prev_pos = max(prev_end, b), pos
+        self.spot_pos_times = [p[0] for p in self.spot_pos]
+
+    def _narr_beam(self):
+        """Michael 2026-12-11: Оповідача светит спот (позиция NARR), только пока он говорит,
+        и только когда спот не занят сценой. Реплики подряд (пауза < merge с) — одним лучом."""
+        nf = self.map["narr_follow"]
+        if not nf.get("beam"):
+            return
+        self.follow_ev.sort()
+        evs = sorted(self.beam_ev, key=lambda e: e[0])
+        busy, start = [], None          # когда луч занят сценой
+        for i, (t, d, fade, cid) in enumerate(evs):
+            if d["level"] > 0 and start is None:
+                start = (t, cid)
+            elif d["level"] <= 0 and start is not None:
+                busy.append((start[0], t + fade, start[1]))
+                start = None
+        if start is not None:
+            busy.append((start[0], 1e9, start[1]))
+        lines = [(ln["start"], ln["end"], n) for n, ln in sorted(self.lines.items()) if ln["speaker"] == nf["speaker"]]
+        spans = []
+        for a, b, n in lines:
+            a0, b1 = a - nf["before"], b + nf["after"]
+            if spans and a0 - spans[-1][1] < nf.get("merge", 4.0):
+                spans[-1][1], spans[-1][3] = b1, spans[-1][3] + [n]
+            else:
+                spans.append([a0, b1, n, [n]])
+        self.narr_conflicts, added = [], 0
+        for a0, b1, n, ns in spans:
+            follow = False
+            for ft, on in self.follow_ev:
+                if ft <= a0 + nf["before"]:
+                    follow = on
+            if not follow:
+                continue
+            clash = [c for c in busy if c[0] - 2.5 < b1 + nf["down"] and c[1] + 2.0 > a0]
+            if clash:
+                self.narr_conflicts.append((a0, ns, clash[0][2]))
+                continue
+            # если в середине включается темнота (NARR_FOLLOW off: Q27, Q49) — гасим вместе с ней
+            down = nf["down"]
+            offs = [ft for ft, on in self.follow_ev if not on and a0 < ft < b1 + down]
+            if offs:
+                b1, down = offs[0], 0.8
+            d_on = {"level": nf["beam_level"], "color": nf.get("beam_color", "WHITE"), "pos": "NARR"}
+            self.beam_ev.append((a0, d_on, nf["up"], f"Оповідач L{n}"))
+            self.beam_ev.append((b1, {"level": 0.0}, down, f"Оповідач L{ns[-1]}"))
+            added += 1
+        self.narr_spans = added
+
+    def _beam_dark_moves(self):
+        """Правило луча: никогда не ехать с открытым лучом.
+        Луч горит и нужна другая позиция: закрыть 0,5 с → переезд 1,5 с → открыть с фейдом сигнала.
+        Луч не горит: переезд заранее, как только он погас."""
+        evs = sorted(self.beam_ev, key=lambda e: e[0])
+        track, pos_ev = [], []
+        cur_pos, lit_level, dark_since = "SOURCE", 0.0, -999.0
+        for t, d, fade, cid in evs:
+            lvl, color, pos = d["level"], d.get("color"), d.get("pos", cur_pos)
+            if lvl > 0 and pos != cur_pos:
+                # колесо цвета и гобо меняются вместе с переездом, в темноте
+                if lit_level > 0:
+                    track.append([t, 0.0, None, 0.5, cid])
+                    pos_ev.append((t + 0.5, pos, color))
+                    track.append([t + 2.0, lvl, color, fade, cid])
+                    if not str(cid).startswith("Оповідач"):
+                        self.warnings.append(f"{cid}: луч переезжает горящим → гаснет, едет, загорается (+2 с)")
+                elif t - dark_since >= 1.6:
+                    pos_ev.append((dark_since + 0.1, pos, color))
+                    track.append([t, lvl, color, fade, cid])
+                else:
+                    pos_ev.append((t, pos, color))
+                    track.append([t + 1.5, lvl, color, fade, cid])
+                    self.warnings.append(f"{cid}: луч не успевает переехать в темноте → загорится на 1,5 с позже")
+                cur_pos = pos
+            else:
+                if color and lvl > 0:
+                    pos_ev.append((t, cur_pos, color))
+                track.append([t, lvl, color, fade, cid])
+            if lvl <= 0 and lit_level > 0:
+                dark_since = t + fade
+            lit_level = lvl
+        self.tracks["BEAM"] = track
+        self.beam_pos = sorted(pos_ev)
+        self.beam_pos_times = [p[0] for p in self.beam_pos]
+
+    @staticmethod
+    def _eval_ev(ev, t):
+        p = 1.0 if ev["fade"] <= 0 else scurve((t - ev["t"]) / ev["fade"])
+        lvl = ev["l0"] + (ev["l1"] - ev["l0"]) * p
+        col = {k: ev["c0"].get(k, 0) + (ev["c1"].get(k, 0) - ev["c0"].get(k, 0)) * p
+               for k in set(ev["c0"]) | set(ev["c1"])}
+        return lvl, col
+
+    # --- состояние в момент t --------------------------------------------------
+    def state(self, t: float) -> dict:
+        """Логическое состояние {группа: (уровень 0..1, цвет)} + луч. Функция только от времени."""
+        st = {}
+        for g, lst in self.prepared.items():
+            i = bisect.bisect_right([e["t"] for e in lst], t) - 1
+            if i < 0:
+                st[g] = (0.0, lst[0]["c0"])
+            else:
+                st[g] = self._eval_ev(lst[i], t)
+        for g, t0, fade, d in self.bumps:
+            if t0 <= t <= t0 + fade + d["hold"] + d["out"]:
+                x = t - t0
+                if x < fade:
+                    env = scurve(x / fade) if fade > 0 else 1
+                elif x < fade + d["hold"]:
+                    env = 1.0
+                else:
+                    env = 1 - scurve((x - fade - d["hold"]) / d["out"])
+                base, col = st.get(g, (0.0, self.palettes[self.map["spot_head"]["color"]]))
+                st[g] = (max(base, d["bump"] * env), col)
+        # авто-следование за Оповідачем
+        follow = False
+        for ft, on in self.follow_ev:
+            if ft <= t:
+                follow = on
+        if follow and "NARR" in st:
+            nf = self.map["narr_follow"]
+            boost = 0.0
+            for a, b in self.narr_lines:
+                if a - nf["before"] - 0.01 <= t <= b + nf["after"] + nf["down"]:
+                    if t < a - nf["before"] + nf["up"]:
+                        boost = max(boost, scurve((t - (a - nf["before"])) / nf["up"]))
+                    elif t <= b + nf["after"]:
+                        boost = 1.0
+                    else:
+                        boost = max(boost, 1 - scurve((t - b - nf["after"]) / nf["down"]))
+            lvl, col = st["NARR"]
+            st["NARR"] = (max(lvl, nf["level"] * boost), col)
+        i = bisect.bisect_right(self.beam_pos_times, t) - 1
+        st["_beam_pos"] = self.beam_pos[i][1] if i >= 0 else "SOURCE"
+        cols = [p[2] for p in self.beam_pos[:i + 1] if p[2]]
+        st["_beam_color"] = cols[-1] if cols else "WHITE"
+        j = bisect.bisect_right(self.spot_pos_times, t) - 1
+        st["_spot_pos"] = self.spot_pos[j][1] if j >= 0 else (self.spot_pos[0][1] if self.spot_pos else None)
+        # видео-слой: пока идёт клип, контровой (video.owns) принадлежит ему
+        v = self.video.at(t, self.pulse_gain if self.pulses_on else 0.0) if hasattr(self, "video") else None
+        if v:
+            seg, env, lvl, col = v
+            for g in self.map["video"]["owns"]:
+                l0, c0 = st.get(g, (0.0, col))
+                st[g] = (l0 + (lvl - l0) * env, _mixc(c0, col, env))
+            st["_video"] = (seg["id"], lvl, env)
+        return st
+
+    def overlay(self, base: dict, cue: dict, progress: float) -> dict:
+        """Ручной сигнал (PRE/BOWS/GIFTS/ALARM) поверх состояния — трекинг."""
+        st = dict(base)
+        split = self.map.get("split", {})
+        for g0, v in cue["state"].items():
+            if g0 == "NARR_FOLLOW":
+                continue
+            d = self.parse_value(cue["id"], g0, v)
+            for g in split.get(g0, [g0]):
+                if g in self.map["groups"] or g in ("BEAM", "SPOT"):
+                    l0, c0 = st.get(g, (0.0, self.palettes["WARM"]))
+                    c1 = self.palettes.get(d.get("color"), c0)
+                    p = scurve(progress)
+                    st[g] = (l0 + (d.get("level", 0) - l0) * p,
+                             {k: c0.get(k, 0) + (c1.get(k, 0) - c0.get(k, 0)) * p for k in set(c0) | set(c1)})
+        return st
+
+    def hint_at(self, t):
+        """Подсказки оператору (зал, гирлянда) — последнее значение к моменту t."""
+        out = {}
+        for ht, g, lvl, cid in self.hints:
+            if ht <= t:
+                out[g] = (lvl, cid)
+        return out
+
+    def cue_index(self, t):
+        return bisect.bisect_right(self.times, t) - 1
+
+
+# =========================== ЛОГИКА → ПРИБОРЫ ================================
+
+def blend(a: dict, b: dict, p: float) -> dict:
+    """Плавный переход между двумя логическими состояниями (прыжок, HOLD, смена режима)."""
+    if p >= 1:
+        return b
+    out = dict(b)
+    for g, v in b.items():
+        if g.startswith("_") or g not in a:
+            continue
+        (l0, c0), (l1, c1) = a[g], v
+        out[g] = (l0 + (l1 - l0) * p, {k: c0.get(k, 0) + (c1.get(k, 0) - c0.get(k, 0)) * p for k in set(c0) | set(c1)})
+    return out
+
+
+def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
+    """Логическое состояние → сцена dmxlight (HTP по приборам)."""
+    contrib = {}
+    for g, fixtures in show.map["groups"].items():
+        if g not in st:
+            continue
+        lvl, col = st[g]
+        for fx, w in fixtures.items():
+            contrib.setdefault(fx, []).append((lvl * w, col))
+    scene = {}
+    for fx, items in contrib.items():
+        top = max(x[0] for x in items)
+        tot = sum(x[0] for x in items)
+        if tot > 0:
+            col = {}
+            for lv, c in items:
+                for k, v in c.items():
+                    col[k] = col.get(k, 0) + v * lv / tot
+        else:
+            col = items[0][1]
+        scene[fx] = {"dimmer": min(1.0, top) * master, "color": col}
+    # луч
+    bl, _ = st.get("BEAM", (0.0, {}))
+    pan, tilt = show.pos["beam"].get(st["_beam_pos"], show.pos["beam"]["SOURCE"])
+    scene[show.map["beam"]] = {
+        "dimmer": bl * master, "pan": pan, "tilt": tilt,
+        "color_wheel": show.map["beam_slots"].get(st["_beam_color"], 0),
+        "gobo": show.map.get("beam_gobo", {}).get(st["_beam_pos"], 0),
+        "auto_mode": 0, "control": 0, "ring": 0}
+    # голова в зал (K200), когда будет в патче
+    hfx = show.map["spot_head"].get("fixture")
+    if hfx and st.get("_spot_pos"):
+        lvl, col = st.get("SPOT", (0.0, show.palettes[show.map["spot_head"]["color"]]))
+        pan, tilt = show.pos.get("spot", {}).get(st["_spot_pos"], [0, -60])
+        scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col}
+    return scene
+
+
+# ============================== ВИДЕО-СЛОЙ ===================================
+# ТЗ v2, 7.4: пока на экране клип, контровой светит в цвете видео и пульсирует на ударных словах.
+# У нас контровой = 6 PAR у стены сцены (светят в зал); группы — rig_map.yaml video.owns.
+
+def _mixc(a: dict, b: dict, p: float) -> dict:
+    return {k: a.get(k, 0) + (b.get(k, 0) - a.get(k, 0)) * p for k in set(a) | set(b)}
+
+
+def _rgb(v):
+    return {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": 0.0}
+
+
+class Video:
+    def __init__(self, show):
+        self.show = show
+        self.cfg = show.map.get("video", {})
+        self.segs = []
+        path = os.path.join(DIR, show.map.get("files", {}).get("video", self.cfg.get("file", "video_pulses.yaml")))
+        if not os.path.exists(path):
+            show.warnings.append("нет video_pulses.yaml — видео-слой выключен")
+            return
+        with open(path, encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        lead = float(self.cfg.get("lead", 0.04))
+        for sg in raw.get("segments", []):
+            ref0, ref1 = float(sg["start"]), float(sg["end"])
+            try:
+                t0 = show.anchor_time(sg["at"])
+            except KeyError as e:
+                show.warnings.append(f"{sg['id']}: привязка {sg['at']} не найдена ({e}), беру start из файла")
+                t0 = ref0
+            if abs(t0 - ref0) > 0.25:
+                show.warnings.append(f"{sg['id']}: начало {fmt(t0)} ≠ файлу {fmt(ref0)} (таймлайн изменился? "
+                                     "пульсы сдвинуты вместе с привязкой)")
+            shift = t0 - ref0
+            colors = sorted((float(c.get("from", 0)), _rgb(c["rgb"])) for c in sg.get("colors", [{"rgb": [255, 255, 255]}]))
+            acc = sorted((float(a["t"]) + shift - lead, float(a.get("strength", 1.0))) for a in sg.get("accents", []))
+            self.segs.append({"id": sg["id"], "clip": sg.get("clip", ""), "t0": t0, "t1": t0 + (ref1 - ref0),
+                              "colors": colors, "base": float(sg.get("base", 20)) / 100,
+                              "peak": float(sg.get("peak", 60)) / 100, "acc": acc, "acc_t": [a[0] for a in acc]})
+        self.segs.sort(key=lambda x: x["t0"])
+        for a, b in zip(self.segs, self.segs[1:]):
+            if b["t0"] < a["t1"] - 0.05:
+                show.warnings.append(f"{a['id']} и {b['id']}: видео-сегменты накладываются — {a['id']} обрезан")
+                a["t1"] = b["t0"]
+
+    def color(self, sg, x):
+        """Цвет на x секунд от начала клипа; смена — плавно за color_fade."""
+        cf = float(self.cfg.get("color_fade", 1.5))
+        col = sg["colors"][0][1]
+        for frm, c in sg["colors"][1:]:
+            if x >= frm:
+                col = _mixc(col, c, min(1.0, (x - frm) / cf))
+        return col
+
+    def pulse(self, sg, t):
+        att, dec = float(self.cfg.get("attack", 0.08)), float(self.cfg.get("decay", 0.45))
+        i = bisect.bisect_right(sg["acc_t"], t)
+        best = 0.0
+        for ta, strength in sg["acc"][max(0, i - 8):i]:
+            x = t - ta
+            if x < 0 or x > att + 6 * dec:
+                continue
+            shape = x / att if x < att else math.exp(-(x - att) / dec)
+            best = max(best, strength * shape)    # наложение — максимум, не сумма
+        return best
+
+    def at(self, t, gain=1.0):
+        """→ (сегмент, доля владения 0..1, уровень, цвет) или None."""
+        fi, fo = float(self.cfg.get("fade_in", 1.0)), float(self.cfg.get("fade_out", 1.0))
+        for k, sg in enumerate(self.segs):
+            prev = self.segs[k - 1] if k else None
+            nxt = self.segs[k + 1] if k + 1 < len(self.segs) else None
+            if sg["t0"] <= t < sg["t1"] or (sg["t1"] <= t < sg["t1"] + fo and not (nxt and nxt["t0"] <= t)):
+                x = t - sg["t0"]
+                chained = prev is not None and sg["t0"] - prev["t1"] < 0.3
+                env = 1.0 if chained or x >= fi else scurve(x / fi)
+                if t >= sg["t1"]:
+                    env = 1 - scurve((t - sg["t1"]) / fo)
+                col = self.color(sg, x)
+                if chained and x < float(self.cfg.get("color_fade", 1.5)):
+                    col = _mixc(self.color(prev, prev["t1"] - prev["t0"]), col, x / float(self.cfg.get("color_fade", 1.5)))
+                lvl = sg["base"] + (sg["peak"] - sg["base"]) * self.pulse(sg, t) * gain
+                return sg, env, min(1.0, max(0.0, lvl)), col
+            if sg["t0"] > t:
+                break
+        return None
+
+    def active(self, t):
+        return next((sg for sg in self.segs if sg["t0"] <= t < sg["t1"]), None)
+
+
+# =============================== ЭФФЕКТЫ =====================================
+# Живые эффекты поверх сигналов (shows/christmas_tc/effects.yaml). Окно эффекта задаётся временем спектакля,
+# а анимация (мерцание, волны) идёт по реальным часам — на паузе огонь продолжает гореть.
+
+import re as _re
+
+_ANCHOR = _re.compile(r"^(Q[\d.]+?|L\d+(?:\.end)?|sfx:[\w]+|\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)?$")
+
+
+def _hash01(*xs) -> float:
+    h = 2166136261
+    for x in xs:
+        for ch in str(x):
+            h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+    return (h % 10007) / 10007.0
+
+
+def noise(seed, x: float) -> float:
+    """Гладкий шум 0..1."""
+    i = math.floor(x)
+    f = x - i
+    a, b = _hash01(seed, i), _hash01(seed, i + 1)
+    u = (1 - math.cos(f * math.pi)) / 2
+    return a + (b - a) * u
+
+
+class Effects:
+    def __init__(self, show):
+        self.show = show
+        path = os.path.join(DIR, "effects.yaml")
+        self.items = []
+        if not os.path.exists(path):
+            return
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        self.order = data.get("order", {})
+        with open(os.path.join(os.path.dirname(HERE), "patch.yaml"), encoding="utf-8") as f:
+            self.patch_groups = (yaml.safe_load(f) or {}).get("groups", {})
+        for i, e in enumerate(data.get("effects", [])):
+            try:
+                t0 = self.anchor(e["from"])
+                t1 = t0 + float(e["dur"]) if "dur" in e else self.anchor(e["to"])
+                if t1 <= t0:
+                    raise ValueError(f"конец раньше начала ({fmt(t0)} → {fmt(t1)})")
+                e = dict(e, t0=t0, t1=t1, i=i, fixtures=self.fixtures(e.get("target")))
+                self.items.append(e)
+            except Exception as ex:
+                show.errors.append(f"эффект «{e.get('name', i)}»: {ex}")
+        self.items.sort(key=lambda e: e["t0"])
+
+    def anchor(self, s) -> float:
+        if isinstance(s, (int, float)):
+            return float(s)
+        m = _ANCHOR.match(str(s).strip())
+        if not m:
+            raise ValueError(f"не понимаю время '{s}'")
+        base, off = m.group(1), float(m.group(2) or 0)
+        sh = self.show
+        if base.startswith("Q"):
+            q = next((c for c in sh.timed if c["id"] == base), None)
+            if q is None:
+                raise ValueError(f"нет сигнала {base}")
+            return q["time"] + off
+        if base.startswith("L"):
+            n = int(base[1:].split(".")[0])
+            ln = sh.lines[n]
+            return (ln["end"] if base.endswith(".end") else ln["start"]) + off
+        if base.startswith("sfx:"):
+            return sh._fx_time(base[4:]) + off
+        return float(base) + off
+
+    def fixtures(self, target):
+        if target is None:
+            return []
+        targets = target if isinstance(target, list) else [target]
+        out = []
+        m = self.show.map
+        for t in targets:
+            if t in self.order:
+                names = list(self.order[t])
+            elif t in m["groups"]:
+                names = list(m["groups"][t])
+            elif t in m.get("split", {}):
+                names = [fx for g in m["split"][t] for fx in m["groups"][g]]
+            elif t in self.patch_groups:
+                names = list(self.patch_groups[t])
+            elif t == "BEAM":
+                names = [m["beam"]]
+            else:
+                names = [t]
+            for n in names:
+                if n not in out:
+                    out.append(n)
+        return out
+
+    @staticmethod
+    def env(e, t):
+        a = 1.0 if e.get("in", 1) <= 0 else min(1.0, (t - e["t0"]) / e.get("in", 1))
+        b = 1.0 if e.get("out", 1) <= 0 else min(1.0, (e["t1"] - t) / e.get("out", 1))
+        return max(0.0, min(a, b))
+
+    def active(self, t):
+        return [e for e in self.items if e["t0"] <= t < e["t1"]]
+
+    def apply(self, scene: dict, t: float, anim: float):
+        pal = self.show.palettes
+        beam = self.show.map["beam"]
+        for e in self.active(t):
+            k = self.env(e, t)
+            if k <= 0:
+                continue
+            typ = e["type"]
+            fxs = [f for f in e["fixtures"] if f in scene]
+            if typ == "flicker":
+                for j, f in enumerate(fxs):
+                    n = noise((e["i"], f), anim * e.get("rate", 4))
+                    s = scene[f]
+                    s["dimmer"] *= 1 - e.get("depth", 0.3) * k * n
+                    w = e.get("warm", 0) * k * n
+                    if w and s.get("color"):
+                        c = dict(s["color"])
+                        c["green"] = c.get("green", 0) * (1 - 0.5 * w)
+                        c["blue"] = c.get("blue", 0) * (1 - w)
+                        c["white"] = c.get("white", 0) * (1 - 0.6 * w)
+                        s["color"] = c
+            elif typ == "breathe":
+                x = (math.sin(2 * math.pi * anim / e.get("period", 6)) + 1) / 2
+                for f in fxs:
+                    scene[f]["dimmer"] *= 1 - e.get("depth", 0.2) * k * x
+            elif typ == "shimmer":
+                for f in fxs:
+                    n = noise((e["i"], f, "s"), anim * e.get("rate", 1))
+                    scene[f]["dimmer"] *= 1 - e.get("depth", 0.3) * k * n
+            elif typ == "wave":
+                order = fxs
+                cols = e.get("colors")
+                per = e.get("period", 4)
+                for j, f in enumerate(order):
+                    ph = anim / per - j / max(1, len(order))
+                    x = (math.sin(2 * math.pi * ph) + 1) / 2
+                    scene[f]["dimmer"] *= 1 - e.get("depth", 0.3) * k * (1 - x)
+                    if cols:
+                        pos = (anim / (per * 2) + j / max(1, len(order))) % 1 * len(cols)
+                        a, b = cols[int(pos) % len(cols)], cols[(int(pos) + 1) % len(cols)]
+                        fr = pos - int(pos)
+                        tgt = {kk: pal[a].get(kk, 0) * (1 - fr) + pal[b].get(kk, 0) * fr
+                               for kk in set(pal[a]) | set(pal[b])}
+                        scene[f]["color"] = _mix(scene[f].get("color") or {}, tgt, k)
+            elif typ == "tint":
+                tgt = pal[e["color"]]
+                for f in fxs:
+                    scene[f]["color"] = _mix(scene[f].get("color") or {}, tgt, e.get("amount", 0.5) * k)
+            elif typ == "swell":
+                for f in fxs:
+                    d = scene[f]["dimmer"]
+                    if d > 0:
+                        scene[f]["dimmer"] = min(1.0, d * (1 + e.get("amount", 0.3) * k))
+            elif typ == "flash":
+                x = t - e["t0"]
+                ln, gap = e.get("len", 0.1), e.get("gap", 0.12)
+                on = any(p * (ln + gap) <= x < p * (ln + gap) + ln for p in range(min(3, e.get("pulses", 1))))
+                if on:
+                    col = pal[e.get("color", "WHITE")]
+                    for f in fxs:
+                        scene[f]["dimmer"] = max(scene[f]["dimmer"], e.get("level", 1.0))
+                        scene[f]["color"] = col
+            elif typ == "beam_breathe" and beam in scene:
+                x = (math.sin(2 * math.pi * anim / e.get("period", 4)) + 1) / 2
+                scene[beam]["dimmer"] *= 1 - e.get("depth", 0.25) * k * x
+            elif typ == "beam_glide" and beam in scene:
+                p = scurve((t - e["t0"]) / (e["t1"] - e["t0"]))
+                scene[beam]["pan"] += e.get("pan_from", 0) + (e.get("pan_to", 0) - e.get("pan_from", 0)) * p
+                scene[beam]["tilt"] += e.get("tilt_from", 0) + (e.get("tilt_to", 0) - e.get("tilt_from", 0)) * p
+            elif typ == "beam_sway" and beam in scene:
+                ph = 2 * math.pi * anim / e.get("period", 8)
+                scene[beam]["pan"] += e.get("pan", 6) * k * math.sin(ph)
+                scene[beam]["tilt"] += e.get("tilt", 2) * k * math.sin(2 * ph)
+            elif typ == "gobo" and beam in scene:
+                scene[beam]["gobo"] = int(e["value"])
+        return scene
+
+
+def _mix(a: dict, b: dict, p: float) -> dict:
+    p = max(0.0, min(1.0, p))
+    return {k: a.get(k, 0) * (1 - p) + b.get(k, 0) * p for k in set(a) | set(b)}
+
+
+def final_scene(show, st, t, anim, master=1.0):
+    """Логика → приборы → эффекты → master."""
+    scene = to_scene(show, st)
+    if t is not None:
+        show.effects.apply(scene, t, anim)
+    if st.get("_video") and st["_video"][2] > 0:
+        # контровой во время клипа — только видео-слой (эффекты его не трогают)
+        own = to_scene(show, {**{g: st[g] for g in show.map["video"]["owns"] if g in st},
+                              "_beam_pos": st.get("_beam_pos"), "_beam_color": st.get("_beam_color", "WHITE")})
+        for fx in {f for g in show.map["video"]["owns"] for f in show.map["groups"][g]}:
+            if fx in own:
+                scene[fx] = own[fx]
+    if master != 1.0:
+        for s in scene.values():
+            s["dimmer"] = s["dimmer"] * master
+    return scene
+
+
+# ================================ ПУЛЬТ =======================================
+
+class Runner:
+    def __init__(self, engine, show: Show):
+        self.engine, self.show = engine, show
+        self.mode = "clock"       # clock | man | tc
+        self.clock_base = -1.0    # время спектакля, когда часы стоят / в момент запуска
+        self.clock_t0 = None      # monotonic запуска; None = часы стоят
+        self.hold = False
+        self.alarm = False
+        self.blackout = False
+        self.master = 1.0
+        self.fx_on = True
+        self.overlay_cue = None   # (cue, mono start)
+        self.man_index = -1
+        self.man_start = time.monotonic()
+        self.last_state = None
+        self.blend_from, self.blend_t0, self.blend_len = None, 0.0, 0.0
+        self.last_t = None
+        self.last_cue_idx = None
+        self.last_hints = {}
+        self.status = "старт"
+        self._stop = threading.Event()
+        self.lock = threading.RLock()
+        mc = show.map["midi"]
+        self.mtc = MtcClock(mc.get("port", "IAC"), mc.get("lost_after", 0.3)) if mc.get("enabled") else None
+        os.makedirs(os.path.join(DIR, "logs"), exist_ok=True)
+        self.log = open(os.path.join(DIR, "logs", _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S.log")), "a",
+                        encoding="utf-8")
+        self._log(f"старт; таймлайн: {show.source}; MTC: {(self.mtc.port_name or self.mtc.error) if self.mtc else 'выкл'}")
+
+    def _log(self, msg):
+        line = f"{_dt.datetime.now():%H:%M:%S} {msg}"
+        try:
+            self.log.write(line + "\n")
+            self.log.flush()
+        except Exception:
+            pass
+
+    def say(self, msg):
+        print("\n" + msg, flush=True)
+        self._log(msg)
+
+    def smooth(self, seconds):
+        with self.lock:
+            if self.last_state is not None:
+                self.blend_from, self.blend_t0, self.blend_len = self.last_state, time.monotonic(), seconds
+
+    # --- время ---------------------------------------------------------------
+    def clock_now(self):
+        if self.clock_t0 is None:
+            return self.clock_base
+        return self.clock_base + (time.monotonic() - self.clock_t0)
+
+    def clock_set(self, t, run=None, fade=None):
+        """Поставить часы на t (run: None = как было, True/False; fade — переход при прыжке, с)."""
+        with self.lock:
+            running = (self.clock_t0 is not None) if run is None else run
+            old = self.clock_now()
+            if abs(t - old) > self.show.map["midi"]["jump"]:
+                self.smooth(self.show.map["midi"]["jump_fade"] if fade is None else fade)
+            self.clock_base = t
+            self.clock_t0 = time.monotonic() if running else None
+            if self.mode != "clock":
+                self.mode, self.overlay_cue = "clock", None
+
+    def current_t(self):
+        if self.mode == "clock":
+            self.status = "ЧАСЫ идут" if self.clock_t0 is not None else (
+                "ЧАСЫ стоят (start)" if self.clock_base < 0 else "ЧАСЫ на паузе (p)")
+            t = self.clock_now()
+            if self.clock_t0 is not None and self.overlay_cue and self.overlay_cue[0]["id"] == "PRE":
+                self.overlay_cue = None       # спектакль пошёл — предпоказ снимается
+                self.smooth(1.0)
+            return t
+        if self.mode == "man":
+            self.status = "РУЧНОЙ (Enter = GO)"
+            if self.man_index < 0:
+                return -1.0
+            c = self.show.timed[self.man_index]
+            t = c["time"] + (time.monotonic() - self.man_start)
+            nxt = self.show.timed[self.man_index + 1]["time"] - 0.01 if self.man_index + 1 < len(self.show.timed) else t
+            return min(t, nxt)
+        if self.mtc is None:
+            self.status = "нет таймкода (midi.enabled: false) — clock или man"
+            return None
+        tc, running = self.mtc.now()
+        if tc is None:
+            return None
+        t = tc - self.show.zero
+        if not running:
+            # Logic стоит: держим свет; если перемотали в стопе — показываем новую точку
+            if self.last_t is not None and abs(t - self.last_t) < 0.5:
+                self.status = "HOLD — Logic стоит / нет таймкода"
+                return None
+        if self.last_t is not None and abs(t - self.last_t) > self.show.map["midi"]["jump"]:
+            self.smooth(self.show.map["midi"]["jump_fade"])
+            self.say(f"↷ прыжок таймкода {fmt(self.last_t)} → {fmt(t)}")
+        self.status = "TC" if running else "TC (перемотка в стопе)"
+        return t
+
+    # --- кадр ----------------------------------------------------------------
+    def frame(self):
+        with self.lock:
+            if self.hold and not self.alarm:
+                self.status = "HOLD (оператор)"
+                return
+            if self.alarm:
+                # тревога: вся сцена белая 100 % (шире, чем ALARM в черновике — для эвакуации), луч закрыт
+                white = self.show.palettes["WHITE"]
+                st = dict(self.last_state or self.show.state(-1))
+                st.update({g: (1.0, white) for g in self.show.map["groups"] if g != "CROSS"})
+                st["BEAM"] = (0.0, white)
+                self.status = "ТРЕВОГА"
+            else:
+                t = self.current_t()
+                if t is None:
+                    return
+                st = self.show.state(t)
+                if self.overlay_cue:
+                    cue, t0 = self.overlay_cue
+                    p = 1.0 if cue["fade"] <= 0 else (time.monotonic() - t0) / cue["fade"]
+                    st = self.show.overlay(st, cue, min(1.0, p))
+                self.last_t = t
+                self._announce(t)
+            if self.blend_from is not None:
+                p = (time.monotonic() - self.blend_t0) / self.blend_len if self.blend_len > 0 else 1
+                if p >= 1:
+                    self.blend_from = None
+                else:
+                    st = blend(self.blend_from, st, scurve(p))
+            self.last_state = st
+            scene = final_scene(self.show, st, self.last_t if (self.fx_on and not self.alarm) else None,
+                                time.monotonic(),
+                                0.0 if self.blackout else self.master)
+        self.engine.apply(scene, fade=0, replace=True)
+
+    def _announce(self, t):
+        i = self.show.cue_index(t)
+        if i != self.last_cue_idx:
+            self.last_cue_idx = i
+            if i >= 0:
+                c = self.show.timed[i]
+                nxt = self.show.timed[i + 1] if i + 1 < len(self.show.timed) else None
+                tail = f" | след. {nxt['id']} через {nxt['time'] - t:.1f} с" if nxt else " | последний"
+                self.say(f"▶ {c['id']:6} {fmt(c['time'])}  {c['note']}{tail}")
+                if "SPOT" in c["state"] and not self.show.map["spot_head"].get("fixture"):
+                    self.say(f"   🔦 голова в зал: {c['state']['SPOT']} (головы пока нет)")
+        sg = self.show.video.active(t)
+        vid = sg["id"] if sg else None
+        if vid != getattr(self, "last_video", None):
+            self.last_video = vid
+            if sg:
+                self.say(f"   🎬 ВИДЕО {sg['id']} ({sg['clip']}) до {fmt(sg['t1'])}: контровой в цвете клипа, пульсы")
+        hints = self.show.hint_at(t)
+        for g, (lvl, cid) in hints.items():
+            if self.last_hints.get(g) != (lvl, cid):
+                if self.last_hints or lvl > 0:
+                    self.say(f"   ⚠ ВРУЧНУЮ: {self.show.map['no_fixture'][g]} → {int(lvl * 100)} %  ({cid})")
+        self.last_hints = hints
+
+    def loop(self):
+        while not self._stop.is_set():
+            t0 = time.monotonic()
+            try:
+                self.frame()
+            except Exception as e:  # никогда не гасим сцену из-за ошибки
+                self.hold = True
+                self.say(f"!!! ОШИБКА: {e!r} → HOLD, свет держится. Команда h — отпустить.")
+            time.sleep(max(0.0, 1 / 30 - (time.monotonic() - t0)))
+
+    # --- команды -------------------------------------------------------------
+    def jump_to(self, t):
+        """Прямой переход к времени mp3: состояние света считается заново для этой точки (≈0,3 с без щелчка)."""
+        with self.lock:
+            self.overlay_cue = None
+            if self.mode != "clock":
+                running = self.mode == "man" or self.clock_t0 is not None
+                self.mode = "clock"
+                self.clock_t0 = time.monotonic() if running else None
+            self.last_cue_idx = None          # объявить сигнал, в который попали
+            self.clock_set(t, fade=0.3)
+        i = self.show.cue_index(t)
+        sg = self.show.video.active(t)
+        self.say(f"⏩ часы → {fmt(t)}  (сигнал {self.show.timed[i]['id'] if i >= 0 else '—'}"
+                 + (f", видео {sg['id']}" if sg else "") + ")"
+                 + ("" if self.clock_t0 else "  [часы стоят: p — пустить]"))
+
+    def go_to(self, idx):
+        idx = max(0, min(idx, len(self.show.timed) - 1))
+        with self.lock:
+            self.smooth(0.3)
+            self.mode, self.man_index, self.man_start = "man", idx, time.monotonic()
+            self.overlay_cue, self.last_cue_idx = None, None
+            # GO начинает сигнал заново: стартовое значение = как в таймлайне перед ним
+            self.blend_from = None
+
+    def command(self, cmd: str):
+        c = cmd.strip()
+        low = c.lower()
+        sh = self.show
+        if low == "":
+            if self.mode == "man":
+                self.go_to(self.man_index + 1)
+            else:
+                self.print_status()
+        elif low.startswith("start"):
+            n = low[5:].strip()
+            if n.isdigit():
+                for k in range(int(n), 0, -1):
+                    print(f"   {k}…", flush=True)
+                    time.sleep(1)
+                print("   ПУСК!", flush=True)
+            start_at = float(sh.map.get("mp3_offset", 0.0))
+            self.clock_set(start_at if self.clock_base < 0 or self.mode != "clock" else self.clock_base, run=True)
+            self.say(f"часы пошли с {fmt(self.clock_now())}")
+        elif low == "p" and self.mode == "clock":
+            if self.clock_t0 is None:
+                self.clock_set(self.clock_now(), run=True)
+                self.say(f"часы продолжили с {fmt(self.clock_now())}")
+            else:
+                self.clock_set(self.clock_now(), run=False)
+                self.say(f"часы на паузе на {fmt(self.clock_now())} — свет держится")
+        elif low[:1] in "+-" and low[1:].replace(".", "", 1).isdigit():
+            self.clock_set(self.clock_now() + float(low))
+            self.say(f"часы {low} с → {fmt(self.clock_now())}")
+        elif (low.startswith("t ") and low[2:].strip()[:1].isdigit()) or (
+                ":" in low and low.lstrip("=").strip()[:1].isdigit()):
+            self.jump_to(parse_time(low[2:] if low.startswith("t ") else low.lstrip("=")))
+        elif low == "clock":
+            t = self.last_t if self.last_t is not None and self.last_t >= 0 else -1.0
+            self.clock_set(t, run=False)
+            self.say(f"режим часов, стоят на {fmt(t)}; p — пустить")
+        elif self.mode == "clock" and (low.startswith("=") or low.startswith("q") or low[:1].isdigit()):
+            want = c.lstrip("=").strip().upper().lstrip("Q")
+            q = next((q for q in sh.timed if q["id"].upper().lstrip("Q") == want), None)
+            if q is None:
+                self.say(f"нет сигнала {c}")
+            else:
+                self.clock_set(q["time"], run=None)
+                self.say(f"часы → {q['id']} ({fmt(q['time'])})" + ("" if self.clock_t0 else "  [стоят: p — пустить]"))
+        elif low == "b" and self.mode == "clock":
+            i = sh.cue_index(self.clock_now() - 0.5)
+            self.clock_set(sh.timed[max(0, i)]["time"])
+            self.say(f"часы → {sh.timed[max(0, i)]['id']}")
+        elif low == "b":
+            self.go_to(self.man_index - 1 if self.mode == "man" else max(0, (self.last_cue_idx or 0) - 1))
+        elif low == "tc":
+            with self.lock:
+                self.smooth(1.0)
+                self.mode, self.overlay_cue = "tc", None
+            self.say("режим TC: свет за Logic" + ("" if self.mtc and self.mtc.port_name else
+                                                 "  (!) таймкод выключен/недоступен (midi.enabled в rig_map.yaml)"))
+        elif low == "man":
+            with self.lock:
+                i = sh.cue_index(self.last_t) if self.last_t is not None else -1
+                self.mode, self.man_index = "man", i
+                if i >= 0:
+                    self.man_start = time.monotonic() - (self.last_t - sh.timed[i]["time"])
+            self.say(f"ручной режим, текущий {sh.timed[i]['id'] if i >= 0 else '—'}; Enter = GO")
+        elif low == "h":
+            with self.lock:
+                self.hold = not self.hold
+                if not self.hold:
+                    self.smooth(2.0)
+            self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low in ("pre", "bows", "gifts"):
+            cue = sh.manual[low.upper()]
+            with self.lock:
+                if self.last_state is None:
+                    self.last_state = sh.state(-1)
+                self.overlay_cue = (cue, time.monotonic())
+                if self.mode == "man" and self.man_index < 0:
+                    pass
+            self.say(f"▶ {cue['id']}: {cue['note']}")
+            for g in ("HOUSE",):
+                if g in cue["state"]:
+                    self.say(f"   ⚠ ВРУЧНУЮ: {sh.map['no_fixture'][g]} → {cue['state'][g]} %")
+        elif low == "alarm":
+            with self.lock:
+                self.alarm = not self.alarm
+                if self.alarm:
+                    self.blend_from = None
+                else:
+                    self.smooth(2.0)
+            self.say("!!! ТРЕВОГА: всё белое. ВКЛЮЧИТЕ СВЕТ В ЗАЛЕ. (alarm — отмена)" if self.alarm else "тревога снята")
+        elif low in ("fx", "fx off", "fx on"):
+            self.fx_on = (low == "fx on") or (low == "fx" and not self.fx_on)
+            self.say("эффекты ВКЛ" if self.fx_on else "эффекты ВЫКЛ (только сигналы)")
+        elif low in ("pulse", "pulse on", "pulse off"):
+            sh.pulses_on = (low == "pulse on") or (low == "pulse" and not sh.pulses_on)
+            self.say("пульсы видео ВКЛ" if sh.pulses_on else "пульсы видео ВЫКЛ (контровой держит base)")
+        elif low.startswith("pg "):
+            sh.pulse_gain = max(0.0, min(1.5, float(low[3:]) / 100))
+            self.say(f"сила пульсов {int(sh.pulse_gain * 100)} %")
+        elif low == "bo":
+            self.blackout = not self.blackout
+            self.say("BLACKOUT" if self.blackout else "blackout снят")
+        elif low.startswith("m "):
+            self.master = max(0.0, min(1.0, float(low[2:]) / 100))
+            self.say(f"master {int(self.master * 100)} %")
+        elif low == "s":
+            self.print_status(full=True)
+        elif low == "list":
+            for c in sh.cues:
+                print(f"  {c['id']:6} {fmt(c['time'])}  {c['note'][:80]}")
+        elif low.startswith("aim"):
+            self.aim(c[3:].strip().upper() or "SOURCE")
+        else:
+            want = c.upper().lstrip("Q")
+            idx = next((i for i, q in enumerate(sh.timed) if q["id"].upper().lstrip("Q") == want), None)
+            if idx is None:
+                self.say(f"не понял '{c}'")
+            else:
+                self.go_to(idx)
+
+    def print_status(self, full=False):
+        t = self.last_t
+        i = self.show.cue_index(t) if t is not None else -1
+        nxt = self.show.timed[i + 1] if i + 1 < len(self.show.timed) else None
+        print(f"[{self.status}] t={fmt(t)}  сейчас {self.show.timed[i]['id'] if i >= 0 else '—'}"
+              f"  след. {nxt['id'] + ' через %.1f с' % (nxt['time'] - t) if nxt and t is not None else '—'}"
+              f"  master {int(self.master * 100)}%  MTC: {(self.mtc.port_name or self.mtc.error) if self.mtc else 'выкл'}")
+        if full and self.last_state:
+            for g, v in sorted(self.last_state.items()):
+                if not g.startswith("_") and v[0] > 0.005:
+                    print(f"   {g:9} {int(v[0] * 100):3d} %")
+            print(f"   луч @ {self.last_state['_beam_pos']}   голова в зал @ {self.last_state.get('_spot_pos')}"
+                  + ("" if self.show.map["spot_head"].get("fixture") else " (головы нет — только подсказка)"))
+            if self.last_state.get("_video"):
+                vid, lvl, env = self.last_state["_video"]
+                print(f"   видео {vid}: контровой {int(lvl * 100)} %  пульсы {'вкл' if self.show.pulses_on else 'ВЫКЛ'}"
+                      f" {int(self.show.pulse_gain * 100)} %")
+
+    def aim(self, name):
+        sect = "spot" if name in SPOT_POSITIONS or name in self.show.pos.get("spot", {}) else "beam"
+        fx = self.show.map["spot_head"]["fixture"] if sect == "spot" else self.show.map["beam"]
+        if not fx:
+            self.say("Головы в зал пока нет (spot_head.fixture в rig_map.yaml)")
+            return
+        self.show.pos.setdefault(sect, {})
+        pan, tilt = self.show.pos[sect].get(name, self.show.pos[sect].get("SOURCE", [0, -60]))
+        was = self.hold
+        self.hold = True
+        print(f"Наводка {name} ({fx}). a/d pan ∓2°, w/s tilt ±2°, заглавные = 10°, Enter = сохранить")
+        while True:
+            self.engine.apply({fx: {"dimmer": 0.7, "pan": pan, "tilt": tilt, "color_wheel": 0, "gobo": 0,
+                                    "auto_mode": 0, "control": 0, "color": "white"}}, fade=0)
+            k = input(f"  {name}: pan={pan} tilt={tilt} > ").strip()
+            if not k:
+                break
+            for ch in k:
+                step = 10 if ch.isupper() else 2
+                pan += {"a": -step, "d": step}.get(ch.lower(), 0)
+                tilt += {"w": step, "s": -step}.get(ch.lower(), 0)
+        self.show.pos[sect][name] = [pan, tilt]
+        with open(os.path.join(DIR, "positions.yaml"), "w", encoding="utf-8") as f:
+            f.write("# Позиции: beam = Mini Spot на сцене, spot = голова в зал (K200). [pan, tilt], aim ИМЯ.\n")
+            yaml.safe_dump(self.show.pos, f, allow_unicode=True, default_flow_style=None, sort_keys=False)
+        self.say(f"сохранено: {sect}.{name} = [{pan}, {tilt}]")
+        self.hold = was
+
+
+def main(engine):
+    show = Show()
+    for e in show.errors:
+        print("ОШИБКА:", e)
+    if show.errors:
+        print("В списке сигналов ошибки — исправьте (python shows/christmas_tc.py check).")
+        return
+    print(__doc__.split("Команды в шоу")[1])
+    print(f"Таймлайн: {show.source or 'approx_time'}; сигналов: {len(show.timed)} + ручных {len(show.manual)}")
+    r = Runner(engine, show)
+    print("Режим ЧАСОВ. До начала: pre (предпоказ). Старт фонограммы: start (или start 3 с отсчётом).")
+    th = threading.Thread(target=r.loop, daemon=True)
+    th.start()
+    try:
+        while True:
+            cmd = input("> ")
+            if cmd.strip().lower() == "q":
+                if input("Выйти? Свет погаснет. (y/n) ").strip().lower() == "y":
+                    break
+                continue
+            try:
+                r.command(cmd)
+            except Exception as e:
+                r.say(f"ошибка команды: {e!r}")
+    finally:
+        r._stop.set()
+        th.join(timeout=1)
+        if r.mtc:
+            r.mtc.close()
+
+
+# ============================ БЕЗ СВЕТА: check / sheet / at ===================
+
+def build_line_ends():
+    """Концы реплик по реальному звуку: stems/lines/<дорожка>/NNN <Герой>.wav, файл начинается в start − 0,05 с,
+    конец = последнее окно 10 мс громче −45 dBFS. Результат — shows/christmas_tc/data/line_ends.csv."""
+    import glob
+    import re
+    import wave
+    with open(os.path.join(DIR, "rig_map.yaml"), encoding="utf-8") as f:
+        m = yaml.safe_load(f)
+    tl = os.path.expanduser(m["data"]["timeline"])
+    stems = os.path.expanduser(m["data"].get("stems", "~/Downloads/theatre-voice/stems/lines"))
+    if not os.path.exists(tl) or not os.path.isdir(stems):
+        print(f"нет {tl} или {stems}")
+        return
+    starts = {}
+    with open(tl, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            starts[int(r["n"])] = (float(r["start"]), float(r["slot"]))
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    ends = {}
+    for fn in sorted(glob.glob(os.path.join(stems, "*", "*.wav"))):
+        mm = re.match(r"(\d+)", os.path.basename(fn))
+        if not mm or int(mm.group(1)) not in starts:
+            continue
+        n = int(mm.group(1))
+        w = wave.open(fn)
+        sw, ch, sr, raw = w.getsampwidth(), w.getnchannels(), w.getframerate(), w.readframes(w.getnframes())
+        win = int(sr * 0.01)
+        thr = 10 ** (-45 / 20)
+        if np is not None and sw in (2, 3, 4):
+            if sw == 2:
+                a = np.frombuffer(raw, "<i2").astype(np.float32) / 32768
+            elif sw == 3:
+                b = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(np.int32)
+                a = (((b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)) << 8) >> 8).astype(np.float32) / 8388608
+            else:
+                a = np.frombuffer(raw, "<f4")
+            a = a.reshape(-1, ch).mean(1)
+            k = len(a) // win
+            rms = np.sqrt((a[:k * win].reshape(k, win) ** 2).mean(1))
+            idx = np.nonzero(rms > thr)[0]
+            last = int(idx[-1]) if len(idx) else None
+        else:
+            import array
+            if sw != 2:
+                print(f"  {fn}: без numpy умею только 16 бит")
+                continue
+            a = array.array("h", raw)
+            last = None
+            step = win * ch
+            for i in range(len(a) // step):
+                blk = a[i * step:(i + 1) * step]
+                if math.sqrt(sum(x * x for x in blk) / len(blk)) / 32768 > thr:
+                    last = i
+        if last is None:
+            continue
+        e = starts[n][0] - 0.05 + (last + 1) * 0.01
+        ends[n] = max(e, ends.get(n, e))
+    out = os.path.join(DIR, "data", "line_ends.csv")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("n,start,end_real,slot_end\n")
+        for n in sorted(starts):
+            st, sl = starts[n]
+            f.write(f"{n},{st:.3f},{ends.get(n, st + sl):.3f},{st + sl:.3f}\n")
+    miss = [n for n in starts if n not in ends]
+    print(f"Записано: {out}; по звуку {len(ends)} реплик, по slot: {miss}")
+
+
+def _cli():
+    if len(sys.argv) > 1 and sys.argv[1] == "build":
+        build_line_ends()
+        return
+    show = Show()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if cmd == "check":
+        print(f"Таймлайн: {show.source or '— (approx_time)'}; сигналов по времени {len(show.timed)}, "
+              f"ручных {len(show.manual)}; реплик Оповідача {len(show.narr_lines)}")
+        for c in show.cues:
+            print(f"  {c['id']:6} {fmt(c['time'])}  fade {c['fade']:4}  {c['note'][:70]}")
+        if getattr(show, "narr_conflicts", None) is not None:
+            print(f"\nОповідач в луче: {show.narr_spans} раз. Без луча (спот занят сценой):")
+            for a0, ns, cid in show.narr_conflicts:
+                print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — луч занят ({cid})")
+        print("\nТолько кімната (остальная сцена тёмная):", ", ".join(show.room_only_cues))
+        print(f"\nВидео-слой: {len(show.video.segs)} клипов, {sum(len(v['acc']) for v in show.video.segs)} пульсов"
+              f" (контровой = {', '.join(show.map['video']['owns'])}):")
+        for sg in show.video.segs:
+            inside = [c["id"] for c in show.timed if sg["t0"] < c["time"] < sg["t1"]
+                      and any(g in c["state"] for g in ("BACK",) + tuple(show.map["video"]["owns"]))]
+            print(f"  {sg['id']:10} {fmt(sg['t0'])}–{fmt(sg['t1'])}  пульсов {len(sg['acc']):3}"
+                  + (f"  (сигналы внутри меняют BACK: {', '.join(inside)} — сработают после клипа)" if inside else ""))
+        hd = show.map["spot_head"].get("fixture") or "НЕТ (только подсказки оператору)"
+        print(f"\nГолова в зал (SPOT): прибор {hd}; включений {len(show.spot_lit)}; переезды в темноте:")
+        for cid, gap, need, a, b in show.spot_moves:
+            print(f"  {cid:6} {a:9} → {b:9} темнота {gap:5.2f} с  (нужно ≈{need:.2f})" + ("  ⚠" if gap < 1.5 else ""))
+        print("\nПредупреждения:" if show.warnings else "\nПредупреждений нет.")
+        for w in show.warnings:
+            print("  -", w)
+        print("\nОШИБКИ:" if show.errors else "Ошибок нет.")
+        for e in show.errors:
+            print("  -", e)
+        sys.exit(1 if show.errors else 0)
+    if cmd == "at":
+        t = parse_time(sys.argv[2])
+        st = show.state(t)
+        i = show.cue_index(t)
+        print(f"t={fmt(t)}  сигнал {show.timed[i]['id'] if i >= 0 else '—'}")
+        for g, v in sorted(st.items()):
+            if not g.startswith("_") and v[0] > 0.005:
+                print(f"  {g:9} {int(round(v[0] * 100)):3d} %")
+        print(f"  луч @ {st['_beam_pos']}  {st['_beam_color']}   голова в зал @ {st.get('_spot_pos')}")
+        if st.get("_video"):
+            print(f"  видео {st['_video'][0]}: контровой {int(st['_video'][1] * 100)} % (владение {st['_video'][2]:.2f})")
+        for g, (lvl, cid) in show.hint_at(t).items():
+            print(f"  вручную: {g} {int(lvl * 100)} % ({cid})")
+        sc = final_scene(show, st, t, t)
+        for e in show.effects.active(t):
+            print(f"  эффект: {e['name']} ({e['type']})")
+        print("  приборы:", ", ".join(f"{k} {int(v['dimmer'] * 100)}" for k, v in sorted(sc.items())))
+    if cmd == "fx":
+        for e in show.effects.items:
+            print(f"  {fmt(e['t0'])}–{fmt(e['t1'])}  {e['type']:12} {e['name']}")
+    if cmd == "sheet":
+        out = os.path.join(os.path.dirname(HERE), "docs", "christmas_tc_sheet.md")
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("# Карточка сигналов — запасной вариант (вести вручную)\n\n"
+                    "| Сигнал | Время | Подсказка (реплика) | Фейд | Что | Уровни |\n|---|---|---|---|---|---|\n")
+            for c in show.cues:
+                at = c["at"]
+                cue_hint = "вручную"
+                if isinstance(at, dict):
+                    n = at.get("start") or at.get("end")
+                    if "music" in at:
+                        cue_hint = f"музыка {at['music']}"
+                    elif n and int(n) in show.lines:
+                        cue_hint = f"{'начало' if 'start' in at else 'конец'} реплики {n} ({show.lines[int(n)]['speaker']})"
+                    elif "sfx" in at:
+                        cue_hint = f"звук {at['sfx']}"
+                    elif "t" in at:
+                        cue_hint = "старт"
+                levels = ", ".join(f"{k} {v}" for k, v in c["state"].items())
+                f.write(f"| {c['id']} | {fmt(c['time'])} | {cue_hint} | {c['fade']} | {c['note']} | {levels} |\n")
+            f.write("\n## Видео-слой (контровой = PAR у стены)\n\nВручную: контровой в цвете окна/клипа, "
+                    "пульсировать на ударных словах.\n\n| Клип | С | До | Цвет (RGB) | База / пик |\n|---|---|---|---|---|\n")
+            for sg in show.video.segs:
+                cols = " → ".join(f"{int(c['red'] * 255)} {int(c['green'] * 255)} {int(c['blue'] * 255)}"
+                                  + (f" с +{fr:g} с" if fr else "") for fr, c in sg["colors"])
+                f.write(f"| {sg['id']} ({sg['clip']}) | {fmt(sg['t0'])} | {fmt(sg['t1'])} | {cols} | "
+                        f"{int(sg['base'] * 100)} / {int(sg['peak'] * 100)} |\n")
+        print("Записано:", out)
+
+
+if __name__ == "__main__":
+    _cli()

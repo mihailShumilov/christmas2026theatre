@@ -1,0 +1,49 @@
+# Свет постановки — программа (DMX)
+
+Автоматический свет «Я просто хочу свята…»: Python, адаптер **DMXking ultraDMX MAX**, приборы Free Color.
+Свет идёт по своим часам вместе с mp3 фонограммы (звук — с другого устройства, Logic на спектакле не нужен).
+
+**Инструкция оператора — [`docs/christmas_tc_README.md`](docs/christmas_tc_README.md)**, печатная карточка сигналов — [`docs/christmas_tc_sheet.md`](docs/christmas_tc_sheet.md).
+
+## Установка на Mac (один раз)
+```bash
+git clone https://github.com/mihailShumilov/christmas2026theatre.git ~/christmas2026theatre
+cd ~/christmas2026theatre/light/dmx
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m dmxlight ports     # адаптер — /dev/cu.usbmodem…
+python -m dmxlight patch     # адреса приборов
+```
+
+## Спектакль
+```bash
+cd ~/christmas2026theatre/light/dmx && source .venv/bin/activate
+git pull                                         # последние правки
+python shows/christmas_tc.py check               # время сигналов, ошибки, видео-клипы, переезды головы
+python -m dmxlight run shows/christmas_tc.py     # спектакль (--dry-run — без адаптера)
+```
+В шоу: `start 3` вместе с Play на mp3, `=21:05` — перейти к времени, `=Q18` — к сигналу, `p` пауза, `h` HOLD,
+`alarm` тревога, `s` уровни. Полный список — в инструкции оператора.
+
+## Что где
+```
+light/
+  lighting-tz.md        ТЗ на свет (v2) — от звукового проекта
+  cues.draft.yaml       список сигналов (шоу читает его напрямую)
+  video-pulses.yaml     видео-сегменты и пульсы контрового (шоу читает напрямую)
+  dmx/
+    dmxlight/           библиотека: драйвер ultraDMX, профили, движок, CLI (подробно — README_dmxlight.md)
+    fixtures/           профили приборов (карты каналов)
+    patch.yaml          адреса и группы приборов
+    shows/christmas_tc.py           шоу по часам фонограммы (основное)
+    shows/christmas_tc/rig_map.yaml группы ТЗ → наши приборы, палитры, видео-слой, голова в зал
+    shows/christmas_tc/effects.yaml «живые» эффекты по смыслу сцен
+    shows/christmas_tc/positions.yaml позиции луча и головы (aim ИМЯ перезаписывает)
+    shows/christmas_tc/data/        копия timeline.csv, fx.json, fx2.json + line_ends.csv (концы реплик по звуку)
+    shows/christmas_2026.py         старый ручной вариант (GO по сигналам, ред. 1) — архив
+    docs/               инструкция оператора, карточка, карты каналов
+```
+Звук и таймлайн берутся из `~/Downloads/theatre-voice/` на Mac (если нет — копия в `shows/christmas_tc/data/`).
+Если звук переделали: `python shows/christmas_tc.py build` (концы реплик), `check`, закоммитить `data/`.
+
+Логи показов (`shows/christmas_tc/logs/`) в git не попадают.
