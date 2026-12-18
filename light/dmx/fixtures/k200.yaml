@@ -1,13 +1,12 @@
 # Free Color K200 — LED SPOT 200 Вт (голова в зал, ТЗ v2 SPOT)
 # Известно (магазин + Michael 16.12): 16 каналов DMX, 6 цветов, 7 вращающихся + 7 фиксированных гобо,
-#   фокус, ирис, вращающаяся призма, строб, pan 540° / tilt 270°, 17 кг.
-# Инструкции нет, на сайте Free Color карты каналов нет.
-# ПОРЯДОК КАНАЛОВ НИЖЕ — ДОГАДКА по типичной раскладке китайских 200 Вт спотов на 16 каналов
-#   (pan, pan fine, tilt, tilt fine, скорость, диммер, строб, цвет, гобо×2, вращение гобо, призма, вращение призмы,
-#   фокус, ирис, сброс). Все каналы помечены guess: true.
-# Как проверить: `python -m dmxlight probe k200 --patch patch_k200.yaml` (ручной перебор каналов) или
-#   `python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml` (пошаговый тест). Что окажется не так —
-#   переставить строки ниже: демо и шоу берут каналы по имени (type), поэтому их править не нужно.
+#   фокус, зум, ирис, призма, строб, pan 540° / tilt 270°, 17 кг.
+# ПОРЯДОК КАНАЛОВ — по таблице, которую Michael собрал 18.12 из спецификаций SoundMaster и Muzikant
+#   (DMX table.xlsx). Значения ВНУТРИ каналов (где какой цвет, гобо, где строб/открыто) в таблице не даны —
+#   они помечены guess: true и подбираются тестом.
+# Проверка: `python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml` (пошагово)
+#   или `python -m dmxlight probe k200 --patch patch_k200.yaml` (ручной перебор каналов).
+#   Демо и шоу берут каналы по имени (type): поправки делаются только здесь.
 
 name: Free Color K200 SPOT 200
 short: k200
@@ -18,46 +17,46 @@ tilt_range_deg: 270
 modes:
   "16ch":
     channels:
-      - {type: pan, guess: true}
-      - {type: pan_fine, guess: true}
-      - {type: tilt, guess: true}
-      - {type: tilt_fine, guess: true}
-      - {type: pt_speed, default: 0, guess: true, notes: "Скорость моторов: обычно 0 = быстро, 255 = медленно"}
-      - {type: dimmer, guess: true}
-      - type: shutter
+      - {type: pan}                                   # 1  0–540°
+      - {type: pan_fine}                              # 2
+      - {type: tilt}                                  # 3  0–270°
+      - {type: tilt_fine}                             # 4
+      - {type: pt_speed, default: 0, notes: "Скорость pan/tilt: быстро → медленно"}   # 5
+      - type: gobo_fixed                              # 6
+        snap: true
+        default: 0
         guess: true
-        notes: "Обычно 0-7 открыт, 8-250 строб медленно→быстро, 251-255 открыт. Если при диммере луча нет — попробовать 255"
+        notes: "7 фиксированных гобо + открыто. Позиции подобрать тестом"
+        ranges: {open: [0, 9]}
+      - type: color_wheel                             # 7
+        snap: true
+        default: 0
+        guess: true
+        notes: "6 цветов + белый. Позиции подобрать тестом"
+        ranges: {white: [0, 9]}
+      - {type: dimmer}                                # 8  0–100 %
+      - type: shutter                                 # 9
+        guess: true
+        notes: "Затвор / строб. Где «открыто» — не указано: предполагаем 0-7. Нет луча при диммере — попробовать 255"
         ranges: {open: [0, 7], strobe_slow_to_fast: [8, 250], open_alt: [251, 255]}
-      - type: color_wheel
+      - type: gobo                                    # 10
         snap: true
         default: 0
         guess: true
-        notes: "6 цветов + белый, дальше полуцвета и авто-вращение. Позиции подобрать тестом"
-        ranges: {white: [0, 9], auto_slow_to_fast: [128, 255]}
-      - type: gobo
-        snap: true
-        default: 0
-        guess: true
-        notes: "Колесо вращающихся гобо (7 шт.): 0-9 открыто, дальше по ~10-15 на гобо, потом тряска/авто"
+        notes: "7 вращающихся гобо + открыто"
         ranges: {open: [0, 9]}
-      - {type: gobo_rotation, default: 0, guess: true, notes: "0 стоп/индекс, дальше вращение в одну/другую сторону"}
-      - type: gobo_fixed
+      - {type: gobo_rotation, default: 0, guess: true, notes: "Индекс и вращение по/против часовой"}   # 11
+      - type: prism                                   # 12
         snap: true
         default: 0
         guess: true
-        notes: "Колесо фиксированных гобо (7 шт.): 0-9 открыто"
-        ranges: {open: [0, 9]}
-      - type: prism
+        notes: "4-гранная призма: ввод + скорость вращения в одном канале. Диапазоны подобрать тестом"
+        ranges: {out: [0, 9]}
+      - {type: iris, default: 0, guess: true, notes: "Размер апертуры; 0 = открыт?"}   # 13
+      - {type: zoom, default: 128}                    # 14
+      - {type: focus, default: 128}                   # 15
+      - type: control                                 # 16
         snap: true
         default: 0
-        guess: true
-        ranges: {out: [0, 9], in: [10, 255]}
-      - {type: prism_rotation, default: 0, guess: true, notes: "0 стоп, дальше вращение"}
-      - {type: focus, default: 128, guess: true}
-      - {type: iris, default: 0, guess: true, notes: "Обычно 0 = открыт полностью, 255 = точка (или наоборот)"}
-      - type: control
-        snap: true
-        default: 0
-        guess: true
-        notes: "Сброс/служебные. 0 = ничего. Сброс обычно 250-255 удерживать 3-5 с"
+        notes: "Сброс моторов: 250-255 держать 3-5 с"
         ranges: {none: [0, 9], reset: [250, 255]}

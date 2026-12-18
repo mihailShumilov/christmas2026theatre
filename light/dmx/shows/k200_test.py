@@ -4,7 +4,7 @@
     ... --dry-run                                                                 (без адаптера, печать каналов)
 Enter — следующий шаг, r — повторить шаг, q — выход (свет плавно гаснет).
 
-Раскладка каналов в fixtures/k200.yaml — догадка. На каждом шаге печатается, какой канал сейчас меняется
+Порядок каналов в fixtures/k200.yaml — по таблице SoundMaster/Muzikant; значения внутри каналов — догадка. На каждом шаге печатается, какой канал сейчас меняется
 и что должно произойти. Запишите, где вышло не так (например «канал 8 крутит гобо, а не цвет»):
 по этим заметкам профиль правится за минуту. Для ручного перебора: python -m dmxlight probe k200.
 
@@ -30,7 +30,7 @@ def main(engine):
         return "канала нет в профиле"
 
     base = {"dimmer": SAFE, "pan": HP, "tilt": HT, "pt_speed": PT_SPEED, "color_wheel": 0, "gobo": 0,
-            "gobo_rotation": 0, "gobo_fixed": 0, "prism": 0, "prism_rotation": 0, "focus": 128, "iris": 0,
+            "gobo_rotation": 0, "gobo_fixed": 0, "prism": 0, "iris": 0, "zoom": 128, "focus": 128,
             "control": 0}
 
     def look(**kw):
@@ -76,10 +76,12 @@ def main(engine):
          lambda: (steps_values("gobo_rotation", [0, 80, 200, 0], hold=3.0, gobo=30))),
         ("Колесо фиксированных гобо", f"{ch('gobo_fixed')}: шаги по 12 (7 гобо).",
          lambda: steps_values("gobo_fixed", list(range(0, 110, 12)) + [0])),
-        ("Призма", f"{ch('prism')}: призма в луч, {ch('prism_rotation')}: вращение, потом убрать.",
-         lambda: (steps_values("prism", [0, 60], hold=2.0, gobo=30),
-                  steps_values("prism_rotation", [80, 200, 0], hold=3.0, gobo=30, prism=60),
+        ("Призма", f"{ch('prism')}: ввод призмы и вращение в одном канале. Шаги по 30 — запишите, "
+         "где призма входит, где начинает крутиться и в какую сторону.",
+         lambda: (steps_values("prism", [0, 15, 30, 60, 90, 120, 150, 180, 210, 240, 0], hold=2.0, gobo=30),
                   show(look(), hold=0.5))),
+        ("Зум", f"{ch('zoom')}: от 0 до 255 и обратно — луч должен становиться шире/уже.",
+         lambda: (sweep("zoom", 0, 255), show(look(), hold=0.3))),
         ("Фокус", f"{ch('focus')}: от 0 до 255 и обратно (на гобо видно резкость).",
          lambda: (sweep("focus", 0, 255, gobo=30), show(look(), hold=0.3))),
         ("Ирис", f"{ch('iris')}: от 0 до 255 и обратно — луч должен сужаться в точку и раскрываться.",
