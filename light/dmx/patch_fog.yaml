@@ -1,0 +1,12 @@
+# Патч для отдельной проверки дым-машины: на DMX-линии только она, адрес на машине 001.
+# Если адрес на машине другой — поменяйте address ниже.
+#   python -m dmxlight run shows/fog_test.py --patch patch_fog.yaml
+#   python -m dmxlight run shows/fog_test.py --patch patch_fog.yaml --dry-run    (без адаптера)
+
+universe: 1
+
+fixtures:
+  - {name: fog, profile: fog1200, mode: 1ch, address: 1}
+
+groups:
+  all: [fog]
