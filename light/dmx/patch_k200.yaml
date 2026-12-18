@@ -1,5 +1,5 @@
 # Патч для отдельной проверки K200: на DMX-линии только K200, на приборе адрес A001 и режим 16 каналов.
-# Если адрес на приборе другой — поменять address ниже (или выставить A001 в меню прибора).
+# Если адрес на приборе другой — address ниже = адрес на дисплее + 2 (так прибор считает каналы, проверено 18.12).
 #   python -m dmxlight probe k200 --patch patch_k200.yaml
 #   python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml
 #   python -m dmxlight run shows/k200_demo.py --patch patch_k200.yaml
@@ -7,7 +7,7 @@
 universe: 1
 
 fixtures:
-  - {name: k200, profile: k200, mode: 16ch, address: 1}
+  - {name: k200, profile: k200, mode: 16ch, address: 3}   # на дисплее 001, но каналы таблицы начинаются с DMX 3 (проверено 18.12)
 
 groups:
   all: [k200]
