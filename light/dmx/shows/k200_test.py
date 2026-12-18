@@ -2,7 +2,10 @@
     python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml            (на линии только K200, адрес A001)
     python -m dmxlight run shows/k200_test.py                                     (K200 в общем patch.yaml)
     ... --dry-run                                                                 (без адаптера, печать каналов)
+В начале можно ввести номер шага, чтобы начать с него (6 = цвета).
 Enter — следующий шаг, r — повторить шаг, q — выход (свет плавно гаснет).
+В шагах цветов, гобо и призмы значения переключаются вручную: Enter — следующее (+5), «-» — назад,
+число — сразу это значение, любой текст — заметка («звезда», «синий») в shows/k200_notes.txt.
 
 Порядок каналов в fixtures/k200.yaml — по таблице SoundMaster/Muzikant; значения внутри каналов — догадка. На каждом шаге печатается, какой канал сейчас меняется
 и что должно произойти. Запишите, где вышло не так (например «канал 8 крутит гобо, а не цвет»):
@@ -10,6 +13,7 @@ Enter — следующий шаг, r — повторить шаг, q — вы
 
 Перед запуском: голова двигается резко и весит 17 кг — под ней никого, кабели не натянуты, в глаза не светить.
 """
+import os
 import time
 
 SAFE = 0.35          # яркость теста
@@ -45,6 +49,34 @@ def main(engine):
             print(f"      {t} = {v}")
             show(look(**{t: v}, **kw), hold=hold)
 
+    notes_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "k200_notes.txt")
+
+    def manual(t, values, **kw):
+        """Значения по одному, переключение вручную. Текст = заметка к текущему значению (пишется в файл)."""
+        print("      Enter — следующее значение, - — назад, число — поставить его, текст — заметка, q — конец шага")
+        i = 0
+        cur = values[0]
+        while True:
+            show(look(**{t: cur}, **kw))
+            k = input(f"      {t} = {cur:3} > ").strip()
+            if k in ("q", "й"):
+                break
+            if k == "":
+                i += 1
+                if i >= len(values):
+                    break
+                cur = values[i]
+            elif k == "-":
+                i = max(0, i - 1)
+                cur = values[i]
+            elif k.isdigit():
+                cur = max(0, min(255, int(k)))
+            else:
+                with open(notes_path, "a", encoding="utf-8") as f:
+                    f.write(f"{time.strftime('%d.%m %H:%M')}  {t} = {cur}: {k}\n")
+                print(f"      записано в {os.path.basename(notes_path)}")
+        show(look(), hold=0.3)
+
     def sweep(t, lo, hi, secs=4.0, **kw):
         print(f"      {t}: {lo} → {hi} за {secs:g} с, потом обратно")
         show(look(**{t: lo}, **kw), hold=0.5)
@@ -67,18 +99,18 @@ def main(engine):
         ("Tilt (наклон)", f"tilt {ch('tilt')} + {ch('tilt_fine')}: +30°, −30°, в центр.",
          lambda: (show(look(tilt=HT + 30), fade=2.5, hold=1.0), show(look(tilt=HT - 30), fade=4.0, hold=1.0),
                   show(look(), fade=2.5, hold=0.5))),
-        ("Колесо цветов", f"{ch('color_wheel')}: шаги по 15 до 255. Запишите, на каком значении какой цвет "
+        ("Колесо цветов", f"{ch('color_wheel')}: вручную по 5 до 255. Запишите, на каком значении какой цвет "
          "(6 цветов + белый). Тёплый/жёлтый фильтр особенно нужен для людей в зале.",
-         lambda: steps_values("color_wheel", list(range(0, 256, 15)) + [0])),
-        ("Колесо вращающихся гобо", f"{ch('gobo')}: шаги по 15 до 255 (7 гобо + режимы). Запишите значение звёздочки, если есть.",
-         lambda: steps_values("gobo", list(range(0, 256, 15)) + [0])),
+         lambda: manual("color_wheel", list(range(0, 256, 5)))),
+        ("Колесо вращающихся гобо", f"{ch('gobo')}: вручную по 5 до 255 (7 гобо + режимы). Запишите значение звёздочки, если есть.",
+         lambda: manual("gobo", list(range(0, 256, 5)))),
         ("Вращение гобо", f"{ch('gobo_rotation')}: гобо 2 на колесе, вращение в одну и в другую сторону.",
          lambda: (steps_values("gobo_rotation", [0, 80, 200, 0], hold=3.0, gobo=30))),
-        ("Колесо фиксированных гобо", f"{ch('gobo_fixed')}: шаги по 15 до 255 (7 гобо + режимы).",
-         lambda: steps_values("gobo_fixed", list(range(0, 256, 15)) + [0])),
-        ("Призма", f"{ch('prism')}: ввод призмы и вращение в одном канале. Шаги по 30 — запишите, "
+        ("Колесо фиксированных гобо", f"{ch('gobo_fixed')}: вручную по 5 до 255 (7 гобо + режимы).",
+         lambda: manual("gobo_fixed", list(range(0, 256, 5)))),
+        ("Призма", f"{ch('prism')}: ввод призмы и вращение в одном канале. Вручную по 10 — запишите, "
          "где призма входит, где начинает крутиться и в какую сторону.",
-         lambda: (steps_values("prism", [0, 15, 30, 60, 90, 120, 150, 180, 210, 240, 0], hold=2.0, gobo=30),
+         lambda: (manual("prism", list(range(0, 256, 10)), gobo=30),
                   show(look(), hold=0.5))),
         ("Зум", f"{ch('zoom')}: от 0 до 255 и обратно — луч должен становиться шире/уже.",
          lambda: (sweep("zoom", 0, 255), show(look(), hold=0.3))),
@@ -91,10 +123,15 @@ def main(engine):
     ]
 
     print(__doc__)
-    print(f"Прибор {name}: адрес {fx.address}, {fx.footprint} каналов. Enter — начать, q — выход.")
-    if input("> ").strip().lower() in ("q", "й"):
+    print(f"Прибор {name}: адрес {fx.address}, {fx.footprint} каналов.")
+    for n, (title, _, _) in enumerate(steps, 1):
+        print(f"  {n:2}. {title}")
+    k = input("Enter — начать с 1-го шага, номер — начать с него (6 = цвета), q — выход > ").strip().lower()
+    if k in ("q", "й"):
         return
-    i = 0
+    i = int(k) - 1 if k.isdigit() and 1 <= int(k) <= len(steps) else 0
+    if i:
+        show(look(), fade=1.0, hold=0.5)
     while i < len(steps):
         title, info, run = steps[i]
         print(f"\n[{i + 1}/{len(steps)}] {title}\n    {info}")

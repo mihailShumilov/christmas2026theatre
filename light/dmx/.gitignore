@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 shows/christmas_tc/logs/
 .DS_Store
+shows/k200_notes.txt
