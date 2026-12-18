@@ -40,8 +40,8 @@ modes:
       - {type: dimmer}                                # 8  0–100 %
       - type: shutter                                 # 9
         guess: true
-        notes: "Затвор / строб. 0 = закрыт (проверено 18.12: при 0 луча нет, при прогоне — строб). Открыто — 250-255? уточнить"
-        ranges: {closed: [0, 7], strobe_slow_to_fast: [8, 249], open: [250, 255]}
+        notes: "Затвор / строб. Проверено 18.12: 0 = закрыт, дальше строб, 255 = открыт (горит ровно)"
+        ranges: {closed: [0, 7], strobe_slow_to_fast: [8, 250], open: [255, 255]}
       - type: gobo                                    # 10
         snap: true
         default: 0
