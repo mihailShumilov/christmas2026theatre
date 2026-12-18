@@ -35,8 +35,8 @@ modes:
         snap: true
         default: 0
         guess: true
-        notes: "6 цветов + белый. Позиции подобрать тестом"
-        ranges: {white: [0, 9]}
+        notes: "6 цветов + белый. Проверено 18.12 (шаг ~30): 0 белый, 30-40 красный, 60 оранжевый, 90 жёлтый, 120 зелёный; выше 120 — проверить"
+        ranges: {white: [0, 5], red: [30, 40], orange: [58, 62], yellow: [88, 92], green: [118, 122]}
       - {type: dimmer}                                # 8  0–100 %
       - type: shutter                                 # 9
         guess: true

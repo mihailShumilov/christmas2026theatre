@@ -67,9 +67,9 @@ def main(engine):
         ("Tilt (наклон)", f"tilt {ch('tilt')} + {ch('tilt_fine')}: +30°, −30°, в центр.",
          lambda: (show(look(tilt=HT + 30), fade=2.5, hold=1.0), show(look(tilt=HT - 30), fade=4.0, hold=1.0),
                   show(look(), fade=2.5, hold=0.5))),
-        ("Колесо цветов", f"{ch('color_wheel')}: шаги по 10. Запишите, на каком значении какой цвет "
+        ("Колесо цветов", f"{ch('color_wheel')}: шаги по 15 до 255. Запишите, на каком значении какой цвет "
          "(6 цветов + белый). Тёплый/жёлтый фильтр особенно нужен для людей в зале.",
-         lambda: steps_values("color_wheel", list(range(0, 130, 10)) + [0])),
+         lambda: steps_values("color_wheel", list(range(0, 256, 15)) + [0])),
         ("Колесо вращающихся гобо", f"{ch('gobo')}: шаги по 12 (7 гобо). Запишите значение звёздочки, если есть.",
          lambda: steps_values("gobo", list(range(0, 110, 12)) + [0])),
         ("Вращение гобо", f"{ch('gobo_rotation')}: гобо 2 на колесе, вращение в одну и в другую сторону.",
