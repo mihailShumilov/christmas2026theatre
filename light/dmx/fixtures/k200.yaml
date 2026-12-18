@@ -41,7 +41,8 @@ modes:
       - type: shutter                                 # 9
         guess: true
         notes: "Затвор / строб. Проверено 18.12: 0 = закрыт, дальше строб, 255 = открыт (горит ровно)"
-        ranges: {closed: [0, 7], strobe_slow_to_fast: [8, 250], open: [255, 255]}
+        snap: true   # не фейдить: плавный переход 0→255 проходит через строб
+        ranges: {shut: [0, 7], strobe_slow_to_fast: [8, 250], open: [255, 255]}   # не "closed": иначе при диммере 0 затвор закрывается и фейд из темноты идёт через строб
       - type: gobo                                    # 10
         snap: true
         default: 0
