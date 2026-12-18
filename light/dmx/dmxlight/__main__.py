@@ -7,6 +7,7 @@
   python -m dmxlight rgb bars 200 255 160  — сырые R G B без баланса (подбор белого)
   python -m dmxlight aim [spot]            — навести голову на центр сцены (WASD) и сохранить в patch.yaml
   python -m dmxlight sides [--step 3]      — проверка сторон: левая красная, правая синяя (по кругу)
+  python -m dmxlight probe k200            — ручной перебор каналов прибора (узнать, какой канал что делает)
   python -m dmxlight blackout
 Общие опции: --port /dev/cu.usbmodemXXXX, --dry-run (без адаптера), --patch other.yaml
 """
@@ -45,9 +46,95 @@ def _save_home(patch_path, name, pan, tilt):
     raise SystemExit(f"Не нашёл строку прибора {name} в {patch_path}")
 
 
+PROBE_HELP = """Команды:
+  5        выбрать канал 5 прибора          =120   выставить выбранному каналу 120
+  5=120    сразу канал 5 = 120               + / -  выбранный канал ±10 (++ / -- = ±1)
+  s        медленно прогнать выбранный канал 0→255 (Ctrl+C — остановить на текущем)
+  d        вернуть всё к значениям профиля (диммер 30 %)      0   все каналы в 0 (темно)
+  l        таблица каналов                   ?  эта подсказка        q  выход (с затемнением)"""
+
+
+def _probe(engine, fx):
+    """Сырой перебор каналов одного прибора: для неизвестных раскладок (K200 без инструкции)."""
+    base = fx.address - 1
+    vals = []
+    for ch in fx.channels:
+        v = int(ch.get("default", 0))
+        if ch["type"] == "dimmer":
+            v = 77  # безопасные 30 %
+        if ch["type"] in ("pan", "tilt"):
+            v = 128  # центр, а не крайнее положение
+        if ch["type"] == "shutter" and "open" in (ch.get("ranges") or {}):
+            v = sum(ch["ranges"]["open"]) // 2
+        vals.append(v)
+    defaults = list(vals)
+
+    def push():
+        with engine._lock:
+            for i, v in enumerate(vals):
+                engine._to[base + i] = v
+                engine._from[base + i] = v
+
+    def table():
+        for i, ch in enumerate(fx.channels):
+            mark = " (догадка)" if ch.get("guess") else ""
+            sel = "→" if i == cur else " "
+            print(f" {sel}{i + 1:2}  DMX {fx.address + i:3}  {vals[i]:3}  {ch['type']}{mark}")
+
+    engine.apply({}, replace=True)
+    cur = 0
+    push()
+    print(f"Перебор каналов {fx.name}: адрес {fx.address}, {fx.footprint} каналов ({fx.profile['name']}).")
+    print("Сначала проверьте, что луч горит на 30 %. Если нет — пробуйте другой канал как диммер/затвор.")
+    print(PROBE_HELP)
+    table()
+    while True:
+        k = input(f"[кан {cur + 1} = {vals[cur]}] > ").strip()
+        if k in ("q", "й"):
+            break
+        try:
+            if k in ("?", "h"):
+                print(PROBE_HELP)
+            elif k in ("l", "д"):
+                table()
+            elif k == "0":
+                vals = [0] * fx.footprint
+            elif k in ("d", "в"):
+                vals = list(defaults)
+            elif k in ("+", "-", "++", "--"):
+                step = {"+": 10, "-": -10, "++": 1, "--": -1}[k]
+                vals[cur] = max(0, min(255, vals[cur] + step))
+            elif k.startswith("="):
+                vals[cur] = max(0, min(255, int(k[1:])))
+            elif "=" in k:
+                n, v = (int(x) for x in k.split("=", 1))
+                if not 1 <= n <= fx.footprint:
+                    raise ValueError
+                cur = n - 1
+                vals[cur] = max(0, min(255, v))
+            elif k.isdigit() and 1 <= int(k) <= fx.footprint:
+                cur = int(k) - 1
+                print(f"  канал {cur + 1}: {fx.channels[cur]['type']} — {fx.channels[cur].get('notes', '')}")
+            elif k in ("s", "ы"):
+                try:
+                    for v in range(0, 256, 3):
+                        vals[cur] = v
+                        push()
+                        print(f"\r  канал {cur + 1} = {v:3}", end="", flush=True)
+                        time.sleep(0.2)
+                except KeyboardInterrupt:
+                    pass
+                print()
+            else:
+                print("  не понял команду, ? — подсказка")
+        except (ValueError, IndexError):
+            print(f"  канал 1..{fx.footprint}, значение 0..255")
+        push()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dmxlight", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["ports", "patch", "test", "run", "channel", "rgb", "sides", "aim", "blackout"])
+    ap.add_argument("cmd", choices=["ports", "patch", "test", "run", "channel", "rgb", "sides", "aim", "probe", "blackout"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--port")
     ap.add_argument("--dry-run", action="store_true")
@@ -111,6 +198,8 @@ def main(argv=None):
                     ch = ch.lower()
                     pan += {"a": -step, "d": step}.get(ch, 0)
                     tilt += {"w": step, "s": -step}.get(ch, 0)
+        elif a.cmd == "probe":
+            _probe(engine, rig.fixtures[a.args[0] if a.args else "k200"])
         elif a.cmd == "sides":
             steps = [
                 ("ЛЕВАЯ половина (из зала) — КРАСНЫЙ: cob1, cob2, par4-6, bar2",

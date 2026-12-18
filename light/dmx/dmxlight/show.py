@@ -103,7 +103,7 @@ class Engine:
         now = time.monotonic() if now is None else now
         with self._lock:
             if self._fade_len > 0:
-                p = min(1.0, (now - self._fade_start) / self._fade_len)
+                p = max(0.0, min(1.0, (now - self._fade_start) / self._fade_len))
             else:
                 p = 1.0
             frame = bytearray(DMX_SIZE)
