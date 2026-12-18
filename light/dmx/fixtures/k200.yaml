@@ -56,7 +56,7 @@ modes:
         guess: true
         notes: "4-гранная призма, проверено 18.12: 0-60 нет, 90 стоит (4 луча), 150 быстро против часовой, 180 ~стоп, 210 медленно по часовой, 240 быстро по часовой. Границы примерные"
         ranges: {out: [0, 60], in: [85, 120], ccw_fast_to_slow: [135, 175], cw_slow_to_fast: [195, 255]}
-      - {type: iris, default: 0, guess: true, notes: "Размер апертуры; 0 = открыт?"}   # 13
+      - {type: iris, default: 0, notes: "Проверено 18.12: 0 = открыт, 255 = точка"}   # 13
       - {type: zoom, default: 128}                    # 14
       - {type: focus, default: 128}                   # 15
       - type: control                                 # 16
