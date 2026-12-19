@@ -36,11 +36,12 @@ def _save_home(patch_path, name, pan, tilt):
     """Записать home: [pan, tilt] в строку прибора в patch.yaml, сохранив комментарии."""
     import re
     lines = open(patch_path, encoding="utf-8").read().split("\n")
-    pat = re.compile(r"^(\s*-\s*\{name:\s*" + re.escape(name) + r"\s*,.*?)(,\s*home:\s*\[[^\]]*\])?\}(.*)$")
+    pat = re.compile(r"^(\s*-\s*\{name:\s*" + re.escape(name) + r"\s*,[^}]*)\}(.*)$")
     for i, line in enumerate(lines):
         m = pat.match(line)
         if m:
-            lines[i] = f"{m.group(1)}, home: [{pan:g}, {tilt:g}]}}{m.group(3)}"
+            body = re.sub(r",\s*home:\s*\[[^\]]*\]", "", m.group(1))   # старый home — убрать, где бы ни стоял
+            lines[i] = f"{body}, home: [{pan:g}, {tilt:g}]}}{m.group(2)}"
             open(patch_path, "w", encoding="utf-8").write("\n".join(lines))
             return
     raise SystemExit(f"Не нашёл строку прибора {name} в {patch_path}")
