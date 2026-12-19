@@ -23,6 +23,14 @@ fixtures:
   - {name: k200,  profile: k200,    mode: 16ch,     address: 129}  # K200 A129, голова вниз (тест 19.12 ок)
   - {name: cob4,  profile: cob200,  mode: rgbw_8ch, address: 145}  # COB4                  A145 (тест 19.12 ок)
   - {name: fpar4, profile: p1815,   mode: 9ch,      address: 161}  # PAR4                  A161 (тест 19.12 ок)
+  # Ферма НАД СЦЕНОЙ (19.12): 6 PAR (P1815, 9ch), контровой. Адреса — дальше по шагу 16 (Michael).
+  # Нумерация как на передней ферме: par1 — левый край из зала (предположение, проверить fixture_test).
+  - {name: par1,  profile: p1815,   mode: 9ch,      address: 177}
+  - {name: par2,  profile: p1815,   mode: 9ch,      address: 193}
+  - {name: par3,  profile: p1815,   mode: 9ch,      address: 209}
+  - {name: par4,  profile: p1815,   mode: 9ch,      address: 225}
+  - {name: par5,  profile: p1815,   mode: 9ch,      address: 241}
+  - {name: par6,  profile: p1815,   mode: 9ch,      address: 257}
 
 groups:
   cobs: [cob1, cob2, cob3, cob4]
@@ -31,4 +39,7 @@ groups:
   front_left: [fpar1, cob1, cob2, fpar2]        # левая сторона сцены (кімната)
   front_right: [fpar3, cob3, cob4, fpar4]       # правая (Библия, Оповідач)
   heads: [spot, k200]
-  all: [fpar1, cob1, spot, cob2, fpar2, fpar3, cob3, k200, cob4, fpar4]
+  pars: [par1, par2, par3, par4, par5, par6]          # ферма над сценой
+  pars_left: [par1, par2, par3]
+  pars_right: [par4, par5, par6]
+  all: [fpar1, cob1, spot, cob2, fpar2, fpar3, cob3, k200, cob4, fpar4, par1, par2, par3, par4, par5, par6]

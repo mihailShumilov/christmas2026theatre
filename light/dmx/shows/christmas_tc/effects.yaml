@@ -22,10 +22,10 @@
 #   gobo         value           — гобо спота (64-127 — «дрожащие» гобо; номер звезды ПОДОБРАТЬ)
 
 order:            # порядок «слева направо» из зала (для волн)
-  pars: [par6, par5, par4, par3, par2, par1]
+  pars: [par1, par2, par3, par4, par5, par6]
   bars: [bar2, bar1]
   cobs: [cob1, cob2, cob3, cob4]
-  all_wash: [par6, bar2, par5, par4, par3, par2, bar1, par1]
+  all_wash: [par1, bar2, par2, par3, par4, par5, bar1, par6]
 
 effects:
   # ---------------- Сцена 1. Кімната: живо, тепло, без эффектов. Тень в конце ----------------
