@@ -15,12 +15,12 @@ fixtures:
   # Слот 49 пустой.
   - {name: fpar1, profile: p1815,   mode: 9ch,      address: 1}    # PAR1 (новый, фронт)   A001
   - {name: cob1,  profile: cob200,  mode: rgbw_8ch, address: 17}   # COB1                  A017
-  - {name: spot,  profile: spot60,  mode: 12ch,     address: 33}   # MINI SPOT 60, голова вниз
+  - {name: spot,  profile: spot60,  mode: 12ch,     address: 33, home: [-78, 76]}   # MINI SPOT 60, голова вниз; home наведён Michael 19.12
   - {name: cob2,  profile: cob200,  mode: rgbw_8ch, address: 65}   # COB2                  A065 (проверено тестом 19.12)
   - {name: fpar2, profile: p1815,   mode: 9ch,      address: 81}   # PAR2                  A081 (проверено тестом 19.12)
   - {name: fpar3, profile: p1815,   mode: 9ch,      address: 97}   # PAR3                  A097 (тест 19.12 ок)
   - {name: cob3,  profile: cob200,  mode: rgbw_8ch, address: 113}  # COB3                  A113 (тест 19.12 ок)
-  - {name: k200,  profile: k200,    mode: 16ch,     address: 129}  # K200 A129, голова вниз (тест 19.12 ок)
+  - {name: k200,  profile: k200,    mode: 16ch,     address: 129, home: [16, 66], aim_invert: [pan]}  # K200 A129, голова вниз; home 19.12; a/d в aim были наоборот
   - {name: cob4,  profile: cob200,  mode: rgbw_8ch, address: 145}  # COB4                  A145 (тест 19.12 ок)
   - {name: fpar4, profile: p1815,   mode: 9ch,      address: 161}  # PAR4                  A161 (тест 19.12 ок)
   # Ферма НАД СЦЕНОЙ (19.12): 6 PAR (P1815, 9ch), контровой. Адреса — дальше по шагу 16 (Michael).

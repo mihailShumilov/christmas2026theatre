@@ -196,8 +196,10 @@ def main(argv=None):
                 for ch in k:
                     step = 10 if ch.isupper() else 2
                     ch = ch.lower()
-                    pan += {"a": -step, "d": step}.get(ch, 0)
-                    tilt += {"w": step, "s": -step}.get(ch, 0)
+                    sp = -1 if "pan" in fx.aim_invert else 1
+                    stt = -1 if "tilt" in fx.aim_invert else 1
+                    pan += sp * {"a": -step, "d": step}.get(ch, 0)
+                    tilt += stt * {"w": step, "s": -step}.get(ch, 0)
         elif a.cmd == "probe":
             _probe(engine, rig.fixtures[a.args[0] if a.args else "k200"])
         elif a.cmd == "sides":

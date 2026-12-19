@@ -1435,8 +1435,9 @@ class Runner:
                 return "skip" if k.lower() == "n" else "quit"
             for ch in k:
                 step = 10 if ch.isupper() else 2
-                pan += {"a": -step, "d": step}.get(ch.lower(), 0)
-                tilt += {"w": step, "s": -step}.get(ch.lower(), 0)
+                inv = getattr(self.engine.rig.fixtures.get(fx), "aim_invert", set())
+                pan += (-1 if "pan" in inv else 1) * {"a": -step, "d": step}.get(ch.lower(), 0)
+                tilt += (-1 if "tilt" in inv else 1) * {"w": step, "s": -step}.get(ch.lower(), 0)
         self.show.pos[sect][name] = [pan, tilt]
         with open(os.path.join(DIR, "positions.yaml"), "w", encoding="utf-8") as f:
             f.write("# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.\n")

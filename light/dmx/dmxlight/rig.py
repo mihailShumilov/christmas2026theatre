@@ -63,6 +63,7 @@ class Fixture:
         # Обход перекрытия адресов (patch.yaml): skip — каналы, которые прибор НЕ пишет (их пишет сосед);
         # fixed — канал всегда = число (fixed dimmer: яркость уходит в цветовые каналы); limit — потолок канала.
         self.skip, self.fixed, self.limit = set(), {}, {}
+        self.aim_invert = set()
 
     # --- helpers ---------------------------------------------------------------
     def dmx_channels(self) -> range:
@@ -166,6 +167,7 @@ class Rig:
             fx.skip = set(item.get("skip") or [])
             fx.fixed = dict(item.get("fixed") or {})
             fx.limit = dict(item.get("limit") or {})
+            fx.aim_invert = set(item.get("aim_invert") or [])   # [pan] / [tilt]: в aim клавиши наоборот
             if item.get("home"):
                 fx.home = (float(item["home"][0]), float(item["home"][1]))
             self.fixtures[fx.name] = fx
