@@ -60,11 +60,14 @@ class Fixture:
         # Баланс белого: множители для цветовых каналов (дешёвые RGB-диоды дают "фиолетовый белый")
         self.home = None  # (pan, tilt) "домашняя" точка — центр сцены; берётся, если сцена не задала pan/tilt
         self.balance = {k: float(v) for k, v in (profile.get("white_balance") or {}).items()}
+        # Обход перекрытия адресов (patch.yaml): skip — каналы, которые прибор НЕ пишет (их пишет сосед);
+        # fixed — канал всегда = число (fixed dimmer: яркость уходит в цветовые каналы); limit — потолок канала.
+        self.skip, self.fixed, self.limit = set(), {}, {}
 
     # --- helpers ---------------------------------------------------------------
     def dmx_channels(self) -> range:
         """Абсолютные номера DMX-каналов прибора (1..512)."""
-        return range(self.address, self.address + self.footprint)
+        return [self.address + i for i, c in enumerate(self.channels) if c["type"] not in self.skip]
 
     def snap_mask(self) -> List[int]:
         """Индексы (0-based) каналов, которые нельзя плавно фейдить (колёса, макросы)."""
@@ -85,7 +88,7 @@ class Fixture:
     def render(self, state: dict, frame: bytearray) -> None:
         dim = max(0.0, min(1.0, float(state.get("dimmer") or 0)))
         base = C.adapt(C.resolve(state.get("color")), self.color_types)
-        virtual_dim = 1.0 if self.has_dimmer else dim
+        virtual_dim = 1.0 if self.has_dimmer and "dimmer" not in self.fixed else dim
         cell_colors = None
         if state.get("cells") and self.cells:
             cell_colors = [C.adapt(C.resolve(c), self.color_types) for c in state["cells"]]
@@ -132,6 +135,12 @@ class Fixture:
                 if isinstance(rv, str):
                     rv = self.range_value(t, rv)
                 val = int(rv)
+            if t in self.skip:
+                continue
+            if t in self.fixed:
+                val = int(self.fixed[t])
+            if t in self.limit:
+                val = min(val, int(self.limit[t]))
             frame[self.address - 1 + i] = max(0, min(255, val))
 
     @staticmethod
@@ -154,6 +163,9 @@ class Rig:
             if item["profile"] not in profiles:
                 raise ValueError(f"Нет профиля '{item['profile']}' (есть: {list(profiles)})")
             fx = Fixture(item["name"], profiles[item["profile"]], str(item["mode"]), item["address"])
+            fx.skip = set(item.get("skip") or [])
+            fx.fixed = dict(item.get("fixed") or {})
+            fx.limit = dict(item.get("limit") or {})
             if item.get("home"):
                 fx.home = (float(item["home"][0]), float(item["home"][1]))
             self.fixtures[fx.name] = fx

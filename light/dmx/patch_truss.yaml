@@ -1,0 +1,36 @@
+# Патч ПЕРВОЙ ФЕРМЫ (перед сценой, 7 м от сцены, 5 м над ней) — Michael 19.12. Шаг 16, слева направо из зала.
+# Приборы на сцене (6 PAR у стены, 2 бара) сюда не входят — их адреса будут в общем patch.yaml позже.
+# K200: на дисплее 113 (ферма поднята, менять нельзя). Прибор считает каналы со сдвигом +2 (проверено 18.12),
+#   значит его 16 каналов — DMX 115–130, а COB4 начинается с 129. Общие каналы:
+#     DMX 129 = K200 focus   = COB4 dimmer  → держим 255 всегда (fixed), яркость COB4 идёт через RGBW;
+#     DMX 130 = K200 control = COB4 red     → red COB4 не выше 9 (0–9 у K200 «ничего», 250–255 — сброс моторов!).
+#   Цена: у COB4 почти нет красного (тёплый белый — через white), фокус K200 постоянный (резкость — зумом).
+#   Если на 255 гобо K200 нерезкое — подобрать F и поставить fixed dimmer: F (тогда COB4 максимум F/255).
+# Mini Spot и K200 висят ГОЛОВОЙ ВНИЗ: home (центр сцены) навести заново:
+#   python -m dmxlight aim spot --patch patch_truss.yaml
+#   python -m dmxlight aim k200 --patch patch_truss.yaml
+# Проверка порядка и адресов: python -m dmxlight test --patch patch_truss.yaml
+# Тест-сценка:                python -m dmxlight run shows/truss_scene.py --patch patch_truss.yaml
+
+universe: 1
+
+fixtures:
+  - {name: fpar1, profile: p1815,   mode: 9ch,      address: 1}    # PAR1 (новый, фронт)   A001
+  - {name: cob1,  profile: cob200,  mode: rgbw_8ch, address: 17}   # COB1                  A017
+  - {name: spot,  profile: spot60,  mode: 12ch,     address: 33}   # MINI SPOT 60, голова вниз
+  - {name: cob2,  profile: cob200,  mode: rgbw_8ch, address: 49}   # COB2                  A049
+  - {name: fpar2, profile: p1815,   mode: 9ch,      address: 65}   # PAR2                  A065
+  - {name: fpar3, profile: p1815,   mode: 9ch,      address: 81}   # PAR3                  A081
+  - {name: cob3,  profile: cob200,  mode: rgbw_8ch, address: 97}   # COB3                  A097
+  - {name: k200,  profile: k200,    mode: 16ch,     address: 115, skip: [focus, control]}  # K200 «113», голова вниз; 129–130 пишет COB4
+  - {name: cob4,  profile: cob200,  mode: rgbw_8ch, address: 129, fixed: {dimmer: 255}, limit: {red: 9}}   # COB4 A129, см. выше
+  - {name: fpar4, profile: p1815,   mode: 9ch,      address: 145}  # PAR4                  A145
+
+groups:
+  cobs: [cob1, cob2, cob3, cob4]
+  fpars: [fpar1, fpar2, fpar3, fpar4]
+  front: [cob1, cob2, cob3, cob4, fpar1, fpar2, fpar3, fpar4]
+  front_left: [fpar1, cob1, cob2, fpar2]        # левая сторона сцены (кімната)
+  front_right: [fpar3, cob3, cob4, fpar4]       # правая (Библия, Оповідач)
+  heads: [spot, k200]
+  all: [fpar1, cob1, spot, cob2, fpar2, fpar3, cob3, k200, cob4, fpar4]
