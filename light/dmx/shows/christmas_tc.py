@@ -48,6 +48,7 @@
     s            уровни групп сейчас
     aim SOURCE   навести луч (позиции из positions.yaml), сохранить; aim P_IRYNA — голова в зал (когда будет)
                  aim STAR.7 — точка только для сцены 7 (без номера — общая для всех сцен)
+    fog          дым выкл/вкл;  fog 3 — дым вручную на 3 с (расписание — rig_map.yaml → fog)
     calib        пройти ВСЕ точки по порядку спектакля (свет как в сцене, Enter — сохранить, n — пропуск, q — стоп);
                  calib P_ — только люди в зале
     list         список сигналов
@@ -129,6 +130,15 @@ class Show:
         self.cues = self._resolve()
         self.manual = {c["id"]: c for c in self.cues if c["time"] is None}
         self.timed = [c for c in self.cues if c["time"] is not None]
+        # дым: [сигнал, сдвиг, длительность] → (t0, t1, сигнал)
+        self.fog_spans = []
+        byid = {c["id"]: c["time"] for c in self.timed}
+        for cid, off, dur in (self.map.get("fog") or {}).get("bursts") or []:
+            if str(cid) not in byid:
+                self.errors.append(f"fog: нет сигнала {cid}")
+                continue
+            t0 = byid[str(cid)] + float(off)
+            self.fog_spans.append((t0, t0 + float(dur), str(cid)))
         self.times = [c["time"] for c in self.timed]
         self.pulse_gain, self.pulses_on = float(self.map.get("video", {}).get("gain", 1.0)), True
         self._compile()
@@ -1084,6 +1094,7 @@ class Runner:
         self.blackout = False
         self.master = 1.0
         self.fx_on = True
+        self.fog_on, self.fog_until = True, 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
         self.man_start = time.monotonic()
@@ -1206,7 +1217,25 @@ class Runner:
             scene = final_scene(self.show, st, self.last_t if (self.fx_on and not self.alarm) else None,
                                 time.monotonic(),
                                 0.0 if self.blackout else self.master)
+            self._fog(scene)
         self.engine.apply(scene, fade=0, replace=True)
+
+    def _fog(self, scene):
+        """Дым: по расписанию — только пока часы идут; вручную (fog 3) — всегда, кроме BLACKOUT."""
+        cfg = self.show.map.get("fog") or {}
+        fx = cfg.get("fixture")
+        if not fx or fx not in self.engine.rig.fixtures or self.blackout or not self.fog_on:
+            return
+        on = time.monotonic() < self.fog_until
+        t = self.last_t
+        if (not on and t is not None and self.mode == "clock" and self.clock_t0 is not None
+                and not self.hold and not self.alarm):
+            on = any(a <= t < b for a, b, _ in self.show.fog_spans)
+        if on:
+            scene[fx] = {"dimmer": 1.0, "raw": {"fog": int(cfg.get("value", 255))}}
+            if not getattr(self, "_fog_was", False):
+                self._log("ДЫМ")
+        self._fog_was = on
 
     def _announce(self, t):
         i = self.show.cue_index(t)
@@ -1366,6 +1395,16 @@ class Runner:
         elif low.startswith("pg "):
             sh.pulse_gain = max(0.0, min(1.5, float(low[3:]) / 100))
             self.say(f"сила пульсов {int(sh.pulse_gain * 100)} %")
+        elif low == "fog":
+            self.fog_on = not self.fog_on
+            self.say("дым ВКЛ" if self.fog_on else "дым ВЫКЛ (по расписанию и вручную)")
+        elif low.startswith("fog "):
+            try:
+                n = max(0.5, min(10.0, float(low[4:])))
+                self.fog_until = time.monotonic() + n
+                self.say(f"дым вручную {n:g} с")
+            except ValueError:
+                self.say("fog 3 — дым на 3 с")
         elif low == "bo":
             self.blackout = not self.blackout
             self.say("BLACKOUT" if self.blackout else "blackout снят")
@@ -1713,6 +1752,7 @@ def _cli():
                 print("  Спот уходит со сцены к Оповідачу (сценический луч на это время гаснет):")
                 for a0, ns, cid in show.narr_taken:
                     print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — вместо луча {cid}")
+        print("\nДым:", "; ".join(f"{fmt(a)}–{fmt(b)} ({cid})" for a, b, cid in show.fog_spans) or "нет")
         print("\nТолько кімната (остальная сцена тёмная):", ", ".join(show.room_only_cues))
         print(f"\nВидео-слой: {len(show.video.segs)} клипов, {sum(len(v['acc']) for v in show.video.segs)} пульсов"
               f" (контровой = {', '.join(show.map['video']['owns'])}):")
