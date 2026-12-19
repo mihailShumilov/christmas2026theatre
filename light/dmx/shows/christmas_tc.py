@@ -1457,8 +1457,24 @@ class Runner:
         self.say("калибровка закончена; позиции — shows/christmas_tc/positions.yaml")
 
 
+def _fit_to_rig(show, rig):
+    """Оставить в группах только приборы текущего патча (ферма отдельно, сцена отдельно, всё вместе)."""
+    have = set(rig.fixtures)
+    gone = sorted({f for g in show.map["groups"].values() for f in g} - have)
+    for g in show.map["groups"]:
+        show.map["groups"][g] = {f: k for f, k in show.map["groups"][g].items() if f in have}
+    if show.map["spot_head"].get("fixture") not in have:
+        show.map["spot_head"]["fixture"] = None
+    if show.map.get("beam") not in have:
+        print(f"⚠ луча {show.map.get('beam')} нет в патче — луч не работает")
+    if gone:
+        print("В этом патче нет:", ", ".join(gone), "— их часть шоу пропускается")
+    print("Голова в зал:", show.map["spot_head"]["fixture"] or "нет (подсказки)")
+
+
 def main(engine):
     show = Show()
+    _fit_to_rig(show, engine.rig)
     for e in show.errors:
         print("ОШИБКА:", e)
     if show.errors:
