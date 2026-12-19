@@ -248,8 +248,11 @@ class Show:
                 if c.get("approx_time") is not None and abs(t - float(c["approx_time"])) > 0.25:
                     self.warnings.append(f"{c['id']}: время {fmt(t)} ≠ черновику {fmt(c['approx_time'])} "
                                          "(таймлайн изменился?)")
+            state = dict(c.get("state") or {})
+            for g, v in ((self.map.get("add_state") or {}).get(str(c["id"])) or {}).items():
+                state.setdefault(g, v)          # добавки из rig_map (ТЗ-файл не правим)
             out.append({"id": str(c["id"]), "scene": str(c.get("scene", "")), "time": t,
-                        "fade": float(c.get("fade") or 0), "state": c.get("state") or {},
+                        "fade": float(c.get("fade") or 0), "state": state,
                         "note": c.get("note", ""), "at": at})
         self.scene_of = {c["id"]: c["scene"] for c in out}
         timed = sorted([c for c in out if c["time"] is not None], key=lambda c: c["time"])
@@ -1069,6 +1072,17 @@ def final_scene(show, st, t, anim, master=1.0):
     base = {k: dict(v) for k, v in scene.items()}
     if t is not None:
         show.effects.apply(scene, t, anim)
+    # эффекты головы по сигналам (rig_map head_fx): призма, гобо, ирис «распахивается» и т. п.
+    hfx = show.map["spot_head"].get("fixture")
+    if t is not None and hfx in scene and scene[hfx].get("dimmer", 0) > 0:
+        i = show.cue_index(t)
+        hf = (show.map.get("head_fx") or {}).get(show.timed[i]["id"]) if i >= 0 else None
+        for k, v in (hf or {}).items():
+            if k == "iris_open":          # ирис из точки (255) в открытый (0) за v секунд от начала сигнала
+                p = min(1.0, max(0.0, (t - show.timed[i]["time"]) / float(v)))
+                scene[hfx]["iris"] = round(255 * (1 - p))
+            else:
+                scene[hfx][k] = v
     if st.get("_video") and st["_video"][2] > 0:
         # контровой во время клипа — только видео-слой (эффекты его не трогают);
         # на тех же приборах остаётся HTP с другими группами (крест на bar1 в сцене 8)
