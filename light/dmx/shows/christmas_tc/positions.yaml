@@ -1,20 +1,6 @@
-# Позиции: beam = Mini Spot на сцене, spot = голова в зал (K200). [pan, tilt], aim ИМЯ.
-beam:
-  SOURCE: [-96, -128]
-  ANGEL_L: [-102, -131]
-  JOSEPH: [-90, -131]
-  ANGEL_FIELD: [-96, -134]
-  ANGELS: [-96, -131]
-  STAR: [-96, -118]
-  JOSEPH_HOUSE: [-96, -129]
-  TOMB: [-96, -129]
-  NARR: [-80, -131]
-spot:
-  P_IRYNA: [0, -60]
-  P_SOFIA: [0, -60]
-  P_MAKSYM: [0, -60]
-  P_ROMAN: [0, -60]
-  P_KATYA: [0, -60]
-  P_OLENA: [0, -60]
-  P_SERHIY: [0, -60]
-  P_NAZAR: [0, -60]
+# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.
+# 19.12: приборы на ферме — все точки сброшены, наводятся заново (calib). Старые — positions_balcony_16-12.yaml.
+beam: {SOURCE: null, ANGEL_L: null, JOSEPH: null, ANGEL_FIELD: null, ANGELS: null,
+  STAR: null, JOSEPH_HOUSE: null, TOMB: null, NARR: null}
+spot: {P_IRYNA: null, P_SOFIA: null, P_MAKSYM: null, P_ROMAN: null, P_KATYA: null,
+  P_OLENA: null, P_SERHIY: null, P_NAZAR: null}

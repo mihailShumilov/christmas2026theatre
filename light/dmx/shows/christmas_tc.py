@@ -257,11 +257,11 @@ class Show:
 
     def P(self, sect, key, default=None):
         """[pan, tilt] точки: сначала своя для сцены (STAR.7), потом общая (STAR)."""
-        d = self.pos.get(sect, {})
-        if key in d:
+        d = self.pos.get(sect, {}) or {}
+        if d.get(key) is not None:
             return d[key]
         base = str(key).split(".")[0]
-        return d.get(base, default)
+        return d[base] if d.get(base) is not None else default
 
     def aim_points(self):
         """Все точки луча и головы в порядке спектакля: (раздел, точка, первый сигнал)."""
@@ -700,7 +700,9 @@ def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
         scene[fx] = {"dimmer": min(1.0, top) * master, "color": col}
     # луч
     bl, _ = st.get("BEAM", (0.0, {}))
-    pan, tilt = show.P("beam", st["_beam_pos"], show.pos["beam"]["SOURCE"])
+    # точка не наведена (null) → pan/tilt = None → прибор берёт home из патча
+    home = getattr(show, "homes", {})
+    pan, tilt = show.P("beam", st["_beam_pos"], show.P("beam", "SOURCE", home.get(show.map["beam"]) or (0, 0)))
     scene[show.map["beam"]] = {
         "dimmer": bl * master, "pan": pan, "tilt": tilt,
         "color_wheel": show.map["beam_slots"].get(st["_beam_color"], 0),
@@ -710,7 +712,7 @@ def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
     hfx = show.map["spot_head"].get("fixture")
     if hfx and st.get("_spot_pos"):
         lvl, col = st.get("SPOT", (0.0, show.palettes[show.map["spot_head"]["color"]]))
-        pan, tilt = show.P("spot", st["_spot_pos"], [0, -60])
+        pan, tilt = show.P("spot", st["_spot_pos"], home.get(hfx) or (0, 0))
         scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col}
     return scene
 
@@ -1414,7 +1416,11 @@ class Runner:
             self.say("Головы в зал пока нет (spot_head.fixture в rig_map.yaml)")
             return "skip"
         self.show.pos.setdefault(sect, {})
-        pan, tilt = self.show.P(sect, name, self.show.pos[sect].get("SOURCE", [0, -60]))
+        # старт: своя точка → та же точка в другой сцене (последняя наведённая) → общая → home прибора
+        same = [v for k, v in self.show.pos[sect].items() if k.split(".")[0] == base and v is not None]
+        start = (self.show.pos[sect].get(name) or (same[-1] if same else None)
+                 or getattr(self.engine.rig.fixtures.get(fx), "home", None) or [0, 0])
+        pan, tilt = start
         was = self.hold
         self.hold = True
         print(f"Наводка {name} ({fx}). a/d pan ∓2°, w/s tilt ±2°, заглавные = 10°, Enter = сохранить")
@@ -1433,7 +1439,7 @@ class Runner:
                 tilt += {"w": step, "s": -step}.get(ch.lower(), 0)
         self.show.pos[sect][name] = [pan, tilt]
         with open(os.path.join(DIR, "positions.yaml"), "w", encoding="utf-8") as f:
-            f.write("# Позиции: beam = Mini Spot на сцене, spot = голова в зал (K200). [pan, tilt], aim ИМЯ.\n")
+            f.write("# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.\n")
             yaml.safe_dump(self.show.pos, f, allow_unicode=True, default_flow_style=None, sort_keys=False)
         self.say(f"сохранено: {sect}.{name} = [{pan}, {tilt}]")
         self.hold = was
@@ -1460,6 +1466,7 @@ class Runner:
 def _fit_to_rig(show, rig):
     """Оставить в группах только приборы текущего патча (ферма отдельно, сцена отдельно, всё вместе)."""
     have = set(rig.fixtures)
+    show.homes = {n: tuple(f.home) for n, f in rig.fixtures.items() if f.home}
     gone = sorted({f for g in show.map["groups"].values() for f in g} - have)
     for g in show.map["groups"]:
         show.map["groups"][g] = {f: k for f, k in show.map["groups"][g].items() if f in have}
