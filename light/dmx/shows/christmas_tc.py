@@ -261,6 +261,18 @@ class Show:
                 self.warnings.append(f"{a['id']} и {b['id']} ближе 0,5 с ({fmt(a['time'])})")
         return timed + [c for c in out if c["time"] is None]
 
+    def head_narr_windows(self):
+        """Окна, когда K200 — второй луч на Оповідача: голова в зал свободна (SPOT = 0) за 2,5 с до и после реплики.
+        Michael 19.12: «на оповідача можно давать два луча (если они не заняты)»."""
+        if getattr(self, "_hnw", None) is None:
+            self._hnw = []
+            if (self.map.get("narr_follow") or {}).get("head", True):
+                for a, b, ns in getattr(self, "narr_windows", []):
+                    ts = [a - 2.5 + k * 0.25 for k in range(int((b - a + 5.0) / 0.25) + 1)]
+                    if all(self.state(t).get("SPOT", (0.0,))[0] <= 0.001 for t in ts):
+                        self._hnw.append((a, b, ns))
+        return self._hnw
+
     # --- позиции по сценам -----------------------------------------------------
     def _scene_pos(self, cid, name):
         """Точка луча/головы с номером сцены: STAR в сцене 7 → 'STAR.7'. Своя точка для сцены
@@ -286,6 +298,7 @@ class Show:
                     if key not in seen:
                         seen.add(key)
                         out.append(("spot" if g == "SPOT" else "beam", key, c))
+        out.insert(0, ("spot", "K_NARR", None))     # Оповідач стоит на одном месте — по одной точке на голову
         out.insert(0, ("beam", "NARR", None))
         return out
 
@@ -489,6 +502,7 @@ class Show:
             else:
                 spans.append([a0, b1, n, [n]])
         self.narr_conflicts, self.narr_taken, added = [], [], 0
+        self.narr_windows = []          # (луч зажигается, гаснет) — для второго луча (K200), если голова свободна
         out = list(scene)
         for a0, b1, n, ns in spans:
             clash = [c for c in busy if c[0] - 2.5 < b1 + nf["down"] and c[1] + 2.0 > a0]
@@ -499,6 +513,7 @@ class Show:
             if not clash:
                 out.append((a0, d_on, nf["up"], f"Оповідач L{n}"))
                 out.append((b1, {"level": 0.0}, nf["down"], f"Оповідач L{ns[-1]}"))
+                self.narr_windows.append((a0, b1, ns))
                 added += 1
                 continue
             # спот занят сценой: на время реплики он у Оповідача, сценические события переносятся на после
@@ -516,6 +531,7 @@ class Show:
                     continue
                 out.append((t_on, d_on, nf["up"], f"Оповідач L{n}"))
                 out.append((b1, {"level": 0.0}, 0.4, f"Оповідач L{ns[-1]}"))
+                self.narr_windows.append((t_on, b1, ns))
                 self.narr_taken.append((a0, ns, f"{late[0][3]}: Оповідач гаснет за 2 с до него"))
                 added += 1
                 continue
@@ -529,6 +545,7 @@ class Show:
                 out.append((b1, restore, 1.5, f"{str(last[3]).replace(' (после Оповідача)', '')} (после Оповідача)"))
             else:
                 out.append((b1, {"level": 0.0}, nf["down"], f"Оповідач L{ns[-1]}"))
+            self.narr_windows.append((t_on, b1, ns))
             self.narr_taken.append((a0, ns, clash[0][2]))
             added += 1
         self.beam_ev = sorted(out, key=lambda e: e[0])
@@ -1083,6 +1100,16 @@ def final_scene(show, st, t, anim, master=1.0):
                 scene[hfx]["iris"] = round(255 * (1 - p))
             else:
                 scene[hfx][k] = v
+    # второй луч на Оповідача — K200, если голова свободна (окно с запасом: заранее встать в темноте)
+    if t is not None and hfx in scene:
+        for a, b, _ in show.head_narr_windows():
+            if a - 2.5 <= t <= b + float(show.map["narr_follow"].get("down", 1.0)) + 0.1:
+                bm = scene.get(show.map["beam"], {})
+                on = st.get("_beam_pos") == "NARR" and a <= t
+                pan, tilt = show.P("spot", "K_NARR", getattr(show, "homes", {}).get(hfx) or (0, 0))
+                scene[hfx] = {"dimmer": bm.get("dimmer", 0.0) if on else 0.0, "pan": pan, "tilt": tilt,
+                              "color": show.palettes.get("WHITE")}
+                break
     if st.get("_video") and st["_video"][2] > 0:
         # контровой во время клипа — только видео-слой (эффекты его не трогают);
         # на тех же приборах остаётся HTP с другими группами (крест на bar1 в сцене 8)
@@ -1762,6 +1789,10 @@ def _cli():
             print(f"\nОповідач в луче: {show.narr_spans} раз" + (". Без луча (спот занят сценой):" if show.narr_conflicts else "."))
             for a0, ns, cid in show.narr_conflicts:
                 print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — луч занят ({cid})")
+            if show.map["spot_head"].get("fixture"):
+                w = show.head_narr_windows()
+                print(f"  Второй луч (голова {show.map['spot_head']['fixture']}, точка K_NARR): {len(w)} раз из {len(show.narr_windows)}"
+                      " (в остальных голова занята залом/ангелами)")
             if show.narr_taken:
                 print("  Спот уходит со сцены к Оповідачу (сценический луч на это время гаснет):")
                 for a0, ns, cid in show.narr_taken:
