@@ -8,7 +8,7 @@
 план к субботе 19.12 (K200, 4 PAR, дым, ферма) — [`docs/plan_19-12.md`](docs/plan_19-12.md).
 
 **Ферма перед сценой (19.12):** патч `patch_truss.yaml` (10 приборов, шаг 16), тест-сценка `shows/truss_scene.py`:
-`python -m dmxlight run shows/truss_scene.py --patch patch_truss.yaml`. K200 (дисплей 113) и COB4 (129) делят DMX 129–130 —
+`python -m dmxlight run shows/truss_scene.py --patch patch_truss.yaml`. K200 (дисплей 129) и COB4 (145) делят DMX 145–146 —
 обход в патче: `skip` / `fixed` / `limit` (описано в `patch_truss.yaml`).
 Тест всех приборов по очереди (Enter — следующий, по 4 режима): `python -m dmxlight run shows/fixture_test.py --patch patch_truss.yaml`.
 Спектакль по таймингу на ферме: `python -m dmxlight run shows/christmas_tc.py --patch patch_truss.yaml` — шоу берёт только
