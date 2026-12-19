@@ -7,7 +7,7 @@
 universe: 1
 
 fixtures:
-  - {name: k200, profile: k200, mode: 16ch, address: 3}   # на дисплее 001, но каналы таблицы начинаются с DMX 3 (проверено 18.12)
+  - {name: k200, profile: k200, mode: 16ch, address: 131}   # на дисплее 129 (Michael 19.12); +2 — прибор считает каналы со сдвигом (проверено 18.12)
 
 groups:
   all: [k200]
