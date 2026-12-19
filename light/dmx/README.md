@@ -9,7 +9,8 @@
 
 **Ферма перед сценой (19.12):** патч `patch_truss.yaml` (10 приборов, шаг 16), тест-сценка `shows/truss_scene.py`:
 `python -m dmxlight run shows/truss_scene.py --patch patch_truss.yaml`. K200 на 129 (без сдвига), COB4 на 145. Для перекрытий адресов в патче есть `skip` / `fixed` / `limit` (см. `dmxlight/rig.py`).
-Тест всех приборов по очереди (Enter — следующий, по 4 режима): `python -m dmxlight run shows/fixture_test.py --patch patch_truss.yaml`.
+Ферма над сценой: 6 PAR (177–257), bar1 273, bar2 289, дым 305 — в том же `patch_truss.yaml`.
+Тест всех приборов по очереди (Enter — следующий, по 4 режима; дым — 3 с по `y`): `python -m dmxlight run shows/fixture_test.py --patch patch_truss.yaml`.
 Спектакль по таймингу на ферме: `python -m dmxlight run shows/christmas_tc.py --patch patch_truss.yaml` — шоу берёт только
 приборы из патча (остальные пропускает), новые PAR добавлены к лицам (ROOM — fpar1/2, правая сторона — fpar3/4), K200 = голова в зал.
 

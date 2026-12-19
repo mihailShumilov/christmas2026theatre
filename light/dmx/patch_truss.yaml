@@ -31,6 +31,10 @@ fixtures:
   - {name: par4,  profile: p1815,   mode: 9ch,      address: 225}
   - {name: par5,  profile: p1815,   mode: 9ch,      address: 241}
   - {name: par6,  profile: p1815,   mode: 9ch,      address: 257}
+  # 19.12: бары WASH 243 (8ch, режим H) и дым-машина — адреса дальше по шагу 16 (Michael).
+  - {name: bar1,  profile: wash243, mode: 8ch,      address: 273}  # бар 1 (правая сторона, крест)
+  - {name: bar2,  profile: wash243, mode: 8ch,      address: 289}  # бар 2 (левая сторона, кімната)
+  - {name: fog,   profile: fog1200, mode: 1ch,      address: 305}  # дым-машина посередине сцены
 
 groups:
   cobs: [cob1, cob2, cob3, cob4]
@@ -42,4 +46,5 @@ groups:
   pars: [par1, par2, par3, par4, par5, par6]          # ферма над сценой
   pars_left: [par1, par2, par3]
   pars_right: [par4, par5, par6]
-  all: [fpar1, cob1, spot, cob2, fpar2, fpar3, cob3, k200, cob4, fpar4, par1, par2, par3, par4, par5, par6]
+  bars: [bar1, bar2]
+  all: [fpar1, cob1, spot, cob2, fpar2, fpar3, cob3, k200, cob4, fpar4, par1, par2, par3, par4, par5, par6, bar1, bar2, fog]

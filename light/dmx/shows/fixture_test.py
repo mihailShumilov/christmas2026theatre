@@ -68,8 +68,11 @@ def main(engine):
         print(f"\n[{i + 1}/{len(fixtures)}] {fx.name}: адрес {fx.address}, {fx.profile['short']}/{fx.mode} ({kind})")
         if kind == "дым":
             if not auto and _wait("     дать дым 3 с? (y/Enter=нет) ") == "y":
+                print("     дым 3 с…")
                 engine.apply({fx.name: {"raw": {"fog": 255}}}, fade=0, replace=True)
                 time.sleep(3)
+                engine.apply({fx.name: {"raw": {"fog": 0}}}, fade=0, replace=True)
+                print("     стоп")
         elif kind == "голова":
             _head_test(engine, fx, 1.0)
         else:
