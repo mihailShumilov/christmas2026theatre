@@ -1,5 +1,5 @@
 """ТЕСТ Free Color K200 по шагам: что делает каждый канал. Яркость не выше 40 %.
-    python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml            (на линии только K200, адрес A001)
+    python -m dmxlight run shows/k200_test.py --patch patch_k200.yaml            (адрес из patch_k200.yaml)
     python -m dmxlight run shows/k200_test.py                                     (K200 в общем patch.yaml)
     ... --dry-run                                                                 (без адаптера, печать каналов)
 В начале можно ввести номер шага, чтобы начать с него (6 = цвета).

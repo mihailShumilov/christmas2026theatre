@@ -1,5 +1,5 @@
 """ДЕМО Free Color K200: движение, цвета, гобо, призма, зум, ирис, фокус. Идёт само, ~2,5 минуты, яркость до 50 %.
-    python -m dmxlight run shows/k200_demo.py --patch patch_k200.yaml     (на линии только K200, адрес A001)
+    python -m dmxlight run shows/k200_demo.py --patch patch_k200.yaml     (адрес из patch_k200.yaml)
     python -m dmxlight run shows/k200_demo.py                              (K200 в общем patch.yaml)
     ... --dry-run                                                          (без адаптера)
 Ctrl+C — остановить (луч гаснет).
