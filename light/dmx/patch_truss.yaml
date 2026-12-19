@@ -1,7 +1,7 @@
 # Патч ПЕРВОЙ ФЕРМЫ (перед сценой, 7 м от сцены, 5 м над ней) — Michael 19.12. Шаг 16, слева направо из зала.
 # Приборы на сцене (6 PAR у стены, 2 бара) сюда не входят — их адреса будут в общем patch.yaml позже.
 # K200: на дисплее 129, в патче тоже 129 (Michael 19.12: вчерашний сдвиг +2 — видимо, адрес был выставлен не так).
-#   Каналы 129–144, COB4 со 145 — перекрытия нет. Если pan/tilt K200 не отвечают — вернуть 131 (и skip/fixed/limit, см. историю).
+#   Каналы 129–144, COB4 со 145 — перекрытия нет. Проверено тестом 19.12: K200 отвечает на 129.
 # Mini Spot и K200 висят ГОЛОВОЙ ВНИЗ: home (центр сцены) навести заново:
 #   python -m dmxlight aim spot --patch patch_truss.yaml
 #   python -m dmxlight aim k200 --patch patch_truss.yaml
@@ -16,13 +16,13 @@ fixtures:
   - {name: fpar1, profile: p1815,   mode: 9ch,      address: 1}    # PAR1 (новый, фронт)   A001
   - {name: cob1,  profile: cob200,  mode: rgbw_8ch, address: 17}   # COB1                  A017
   - {name: spot,  profile: spot60,  mode: 12ch,     address: 33}   # MINI SPOT 60, голова вниз
-  - {name: cob2,  profile: cob200,  mode: rgbw_8ch, address: 65}   # COB2                  A065 (проверено тестом)
-  - {name: fpar2, profile: p1815,   mode: 9ch,      address: 81}   # PAR2                  A081 (проверено тестом)
-  - {name: fpar3, profile: p1815,   mode: 9ch,      address: 97}   # PAR3                  A097
-  - {name: cob3,  profile: cob200,  mode: rgbw_8ch, address: 113}  # COB3                  A113
-  - {name: k200,  profile: k200,    mode: 16ch,     address: 129}  # K200 A129, голова вниз
-  - {name: cob4,  profile: cob200,  mode: rgbw_8ch, address: 145}  # COB4                  A145
-  - {name: fpar4, profile: p1815,   mode: 9ch,      address: 161}  # PAR4                  A161
+  - {name: cob2,  profile: cob200,  mode: rgbw_8ch, address: 65}   # COB2                  A065 (проверено тестом 19.12)
+  - {name: fpar2, profile: p1815,   mode: 9ch,      address: 81}   # PAR2                  A081 (проверено тестом 19.12)
+  - {name: fpar3, profile: p1815,   mode: 9ch,      address: 97}   # PAR3                  A097 (тест 19.12 ок)
+  - {name: cob3,  profile: cob200,  mode: rgbw_8ch, address: 113}  # COB3                  A113 (тест 19.12 ок)
+  - {name: k200,  profile: k200,    mode: 16ch,     address: 129}  # K200 A129, голова вниз (тест 19.12 ок)
+  - {name: cob4,  profile: cob200,  mode: rgbw_8ch, address: 145}  # COB4                  A145 (тест 19.12 ок)
+  - {name: fpar4, profile: p1815,   mode: 9ch,      address: 161}  # PAR4                  A161 (тест 19.12 ок)
 
 groups:
   cobs: [cob1, cob2, cob3, cob4]
