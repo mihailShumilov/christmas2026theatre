@@ -8,7 +8,7 @@ beam:
   STAR: [-96, -118]
   JOSEPH_HOUSE: [-96, -129]
   TOMB: [-96, -129]
-  NARR: [-118, -139]
+  NARR: [-80, -131]
 spot:
   P_IRYNA: [0, -60]
   P_SOFIA: [0, -60]
