@@ -247,6 +247,8 @@ function drawStatic() {
     const y0 = D - lg.depth;
     poly([[lg.x[0], y0, 0], [lg.x[1], y0, 0], [lg.x[1], y0, lg.height], [lg.x[0], y0, lg.height]], "#111116", "#22222a");
     poly([[lg.x[0], y0, lg.height], [lg.x[1], y0, lg.height], [lg.x[1], D, lg.height], [lg.x[0], D, lg.height]], "#1a1a20");
+    if (lg.pilaster) { const h = lg.pilaster / 2;
+      poly([[-h, y0 + 0.2, lg.height], [h, y0 + 0.2, lg.height], [h, y0 + 0.2, S.wall_height], [-h, y0 + 0.2, S.wall_height]], "#121217", "#22222a"); }
   }
   const sc = L.screen;
   poly([[sc.x[0], D - 0.02, sc.z[0]], [sc.x[1], D - 0.02, sc.z[0]], [sc.x[1], D - 0.02, sc.z[1]], [sc.x[0], D - 0.02, sc.z[1]]], "#141418", "#2c2c33");
