@@ -154,14 +154,15 @@ class Show:
         self._nd_skip = [r for r in (_rng(*x) for x in (self.map.get("narr_dim") or {}).get("skip") or []) if r]
         self._vscale = []
         split = self.map.get("split", {})
-        for a, b, d in (self.map.get("video_scale") or []):
+        for item in (self.map.get("video_scale") or []):
+            a, b, d = item[:3]
             r = _rng(a, b)
             if r:
                 dd = {}
                 for g, v in d.items():
                     for gg in split.get(g, [g]):
                         dd[gg] = v
-                self._vscale.append((r[0], r[1], dd))
+                self._vscale.append((r[0], r[1], dd, float(item[3]) if len(item) > 3 else 0.0))
         self.pulse_gain, self.pulses_on = float(self.map.get("video", {}).get("gain", 1.0)), True
         self._compile()
         self.video = Video(self)
@@ -388,8 +389,34 @@ class Show:
         return d
 
     # --- компиляция в дорожки ------------------------------------------------
+    def _cut_faint(self):
+        """20.12 (Michael): «тускло работают приборы, которые не должны подсвечивать эту часть». Если одна сторона
+        играет (фронт ≥ sides.min), а другая еле светится (< min) — та гасится в 0 тем же сигналом."""
+        sides = self.map.get("sides") or {}
+        if not sides.get("cut_faint"):
+            return
+        mn, hist = float(sides.get("min", 0.25)), sides.get("hist", [])
+        tgt = {}
+        for c in self.timed:
+            for g, v in c["state"].items():
+                if g in ["ROOM"] + hist:
+                    d = self.parse_value(c["id"], g, v)
+                    if "level" in d:
+                        tgt[g] = d["level"]
+            h = max([tgt.get(g, 0.0) for g in hist] or [0.0])
+            r = tgt.get("ROOM", 0.0)
+            if h >= mn and 0 < r < mn:
+                c["state"]["ROOM"] = "0"
+                tgt["ROOM"] = 0.0
+            if r >= mn and 0 < h < mn:
+                for g in hist:
+                    if tgt.get(g, 0.0) > 0:
+                        c["state"][g] = "0"
+                        tgt[g] = 0.0
+
     def _compile(self):
         """Каждая группа -> список событий (t, level, color, fade). Плюс BUMP, луч, NARR_FOLLOW."""
+        self._cut_faint()
         split = self.map.get("split", {})
         ro = self.map.get("room_only")
         known = (set(self.map["groups"]) | set(self.map["no_fixture"]) | set(split)
@@ -735,10 +762,16 @@ class Show:
         v = self.video.at(t, self.pulse_gain if self.pulses_on else 0.0) if hasattr(self, "video") else None
         if v:
             seg, env, lvl, col = v
-            sc = next((d for a, b, d in self._vscale if a <= t < b), {})
+            def vsc(tt):
+                return next(((a, d, r) for a, b, d, r in self._vscale if a <= tt < b), (None, {}, 0.0))
+            a_, sc, ramp = vsc(t)
+            prev_sc, p = {}, 1.0
+            if ramp and t < a_ + ramp:          # плавный переход от предыдущего диапазона
+                prev_sc, p = vsc(a_ - 0.001)[1], scurve((t - a_) / ramp)
             for g in self.map["video"]["owns"]:
                 l0, c0 = st.get(g, (0.0, col))
-                lv = lvl * float(sc.get(g, 1.0))
+                f0, f1 = float(prev_sc.get(g, 1.0)), float(sc.get(g, 1.0))
+                lv = lvl * (f0 + (f1 - f0) * p)
                 st[g] = (l0 + (lv - l0) * env, _mixc(c0, col, env))
             st["_video"] = (seg["id"], lvl, env)
         return st
