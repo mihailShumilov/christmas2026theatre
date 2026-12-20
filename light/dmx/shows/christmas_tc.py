@@ -1063,8 +1063,13 @@ class Effects:
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         self.order = data.get("order", {})
-        with open(os.path.join(os.path.dirname(HERE), "patch.yaml"), encoding="utf-8") as f:
-            self.patch_groups = (yaml.safe_load(f) or {}).get("groups", {})
+        # группы патча (cobs, pars, heads…): ферма 19.12 — patch_truss.yaml; в шоу заменяются группами рига (_fit_to_rig)
+        pp = next((os.path.join(os.path.dirname(HERE), n) for n in ("patch_truss.yaml", "patch.yaml")
+                   if os.path.exists(os.path.join(os.path.dirname(HERE), n))), None)
+        self.patch_groups = {}
+        if pp:
+            with open(pp, encoding="utf-8") as f:
+                self.patch_groups = (yaml.safe_load(f) or {}).get("groups", {})
         for i, e in enumerate(data.get("effects", [])):
             try:
                 t0 = self.anchor(e["from"])
@@ -1184,6 +1189,8 @@ class Effects:
                     d = scene[f]["dimmer"]
                     if d > 0:
                         scene[f]["dimmer"] = min(1.0, d * (1 + e.get("amount", 0.3) * k))
+            elif typ == "flash" and e.get("blind"):
+                continue                     # «ослепление» — в самом конце final_scene (blind_flash)
             elif typ == "flash":
                 x = t - e["t0"]
                 ln, gap = e.get("len", 0.1), e.get("gap", 0.12)
@@ -1207,6 +1214,28 @@ class Effects:
             elif typ == "gobo" and beam in scene:
                 scene[beam]["gobo"] = int(e["value"])
         return scene
+
+
+def blind_flash(show, scene: dict, t: float):
+    """20.12 (Michael): появление ангела — строб ВСЕМИ приборами на полную, белым, «ослепить» зал.
+    Поверх всего (Оповідач, видео, стороны); головы остаются, куда смотрят (развернуться за 0,6 с не успевают)."""
+    pal = show.palettes
+    for e in show.effects.active(t):
+        if e["type"] != "flash" or not e.get("blind"):
+            continue
+        x = t - e["t0"]
+        ln, gap = e.get("len", 0.1), e.get("gap", 0.12)
+        on = any(p * (ln + gap) <= x < p * (ln + gap) + ln for p in range(min(3, e.get("pulses", 1))))
+        for f in e["fixtures"]:
+            if f == show.map.get("fog", {}).get("fixture", "fog"):
+                continue
+            s = scene.setdefault(f, {"dimmer": 0.0})
+            if on:
+                s.update({"dimmer": 1.0, "color": pal["WHITE"], "color_wheel": 0, "gobo": 0, "prism": 0, "iris": 0})
+            elif f in (show.map["beam"], show.map["spot_head"].get("fixture")):
+                s["dimmer"] = s.get("dimmer", 0.0)   # между вспышками головы как были
+            else:
+                s["dimmer"] = s.get("dimmer", 0.0)
 
 
 def _mix(a: dict, b: dict, p: float) -> dict:
@@ -1263,6 +1292,8 @@ def final_scene(show, st, t, anim, master=1.0):
         for fx in {f for g in show.map["video"]["owns"] for f in show.map["groups"][g]}:
             if fx in base:
                 scene[fx] = base[fx]
+    if t is not None:
+        blind_flash(show, scene, t)
     if master != 1.0:
         for s in scene.values():
             s["dimmer"] = s["dimmer"] * master
@@ -1730,6 +1761,10 @@ class Runner:
 def _fit_to_rig(show, rig):
     """Оставить в группах только приборы текущего патча (ферма отдельно, сцена отдельно, всё вместе)."""
     have = set(rig.fixtures)
+    if getattr(rig, "groups", None):         # группы эффектов (cobs, pars, heads…) — из того патча, что запущен
+        show.effects.patch_groups = dict(rig.groups)
+        for e in show.effects.items:
+            e["fixtures"] = show.effects.fixtures(e.get("target"))
     show.homes = {n: tuple(f.home) for n, f in rig.fixtures.items() if f.home}
     gone = sorted({f for g in show.map["groups"].values() for f in g} - have)
     for g in show.map["groups"]:

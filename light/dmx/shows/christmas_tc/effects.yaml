@@ -42,7 +42,8 @@ effects:
 
   # ---------------- Сцена 4. Благовещение и сон Йосипа ----------------
   - {name: "Гавриил: две белые вспышки", from: Q18, dur: 0.6, in: 0, out: 0,
-     type: flash, target: [BACK_REST, WALL_REST, cob3], pulses: 2, len: 0.12, gap: 0.14, level: 1.0}
+     type: flash, blind: true, target: [cobs, fpars, pars, bars, heads], pulses: 2, len: 0.12, gap: 0.14, level: 1.0}
+     # 20.12 (Michael): появление ангела — все приборы на полную белым, «ослепить» зал (blind: поверх всего)
   - {name: "Гавриил говорит: небесное мерцание", from: L76, to: L80.end, in: 2, out: 3,
      type: shimmer, target: [BACK_REST, WALL_REST], depth: 0.3, rate: 1.0}
   - {name: "«Я Господня слугиня» — тёплый подъём на Марии", from: L81, to: L81.end+2, in: 2, out: 3,
@@ -68,7 +69,7 @@ effects:
   - {name: "«Рахувати зірки» — звёзд становится больше", from: L119, to: L123.end, in: 2, out: 3,
      type: shimmer, target: [WALL, BACK], depth: 0.5, rate: 1.5}
   - {name: "Явление ангела: три вспышки", from: Q32, dur: 0.8, in: 0, out: 0,
-     type: flash, target: [pars, bars, cob3, cob4], pulses: 3, len: 0.1, gap: 0.12, level: 1.0}
+     type: flash, blind: true, target: [cobs, fpars, pars, bars, heads], pulses: 3, len: 0.1, gap: 0.12, level: 1.0}
   - {name: "Ангел говорит: сияние", from: L126, to: L128.end, in: 1, out: 2,
      type: shimmer, target: [BACK, WALL], depth: 0.35, rate: 1.4}
   - {name: "«Слава Богу на висоті»: золотая волна", from: L129, to: L130.end, in: 1, out: 2,
