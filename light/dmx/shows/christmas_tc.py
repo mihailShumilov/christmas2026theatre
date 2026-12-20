@@ -1566,6 +1566,11 @@ class Runner:
                     if o in has_opt and c in (minus, plus):
                         opt[o] = max(0, min(255, opt[o] + (ostep if c == plus else -ostep)))
         self.show.pos[sect][name] = [pan, tilt] + [opt[o] for o in OPTICS] if has_opt else [pan, tilt]
+        # в файле — в порядке сценария (как в calib), остальные (общие без номера сцены) — в конце
+        order = {k: i for i, (_, k, _) in enumerate(self.show.aim_points())}
+        for sc in self.show.pos:
+            d = self.show.pos[sc] or {}
+            self.show.pos[sc] = dict(sorted(d.items(), key=lambda kv: order.get(kv[0], len(order))))
         with open(os.path.join(DIR, "positions.yaml"), "w", encoding="utf-8") as f:
             f.write("# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; у K200 [pan, tilt, zoom, iris, focus];\n"
                     "# null = ещё не наведено → home прибора. Наводить: calib / aim ИМЯ в шоу.\n")
