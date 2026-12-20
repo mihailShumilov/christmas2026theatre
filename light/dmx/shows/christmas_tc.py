@@ -49,8 +49,8 @@
     aim SOURCE   навести луч (позиции из positions.yaml), сохранить; aim P_IRYNA — голова в зал (когда будет)
                  aim STAR.7 — точка только для сцены 7 (без номера — общая для всех сцен)
     fog          дым выкл/вкл;  fog 3 — дым вручную на 3 с (расписание — rig_map.yaml → fog)
-    calib        пройти ВСЕ точки по порядку спектакля (свет как в сцене, Enter — сохранить, n — пропуск, q — стоп);
-                 calib P_ — только люди в зале
+    calib        пройти ВСЕ точки по порядку спектакля (свет как в сцене, Enter — сохранить, b — назад, n — пропуск,
+                 q — стоп); calib P_ — только люди в зале. У K200 ещё z/x зум, i/o ирис, f/g фокус
     list         список сигналов
     q            выход
 """
@@ -74,6 +74,8 @@ import yaml  # noqa: E402
 
 from dmxlight.timecode import MtcClock, parse_tc  # noqa: E402
 
+OPTICS = ("zoom", "iris", "focus")      # K200: сохраняются в точке вместе с pan/tilt (calib)
+OPTICS_DEFAULT = {"zoom": 128, "iris": 0, "focus": 128}
 SPOT_POSITIONS = ["P_IRYNA", "P_SOFIA", "P_MAKSYM", "P_ROMAN", "P_KATYA", "P_OLENA", "P_SERHIY", "P_NAZAR"]
 
 
@@ -282,11 +284,20 @@ class Show:
 
     def P(self, sect, key, default=None):
         """[pan, tilt] точки: сначала своя для сцены (STAR.7), потом общая (STAR)."""
+        v = self._pos_raw(sect, key)
+        return list(v[:2]) if v is not None else default
+
+    def _pos_raw(self, sect, key):
         d = self.pos.get(sect, {}) or {}
         if d.get(key) is not None:
             return d[key]
         base = str(key).split(".")[0]
-        return d[base] if d.get(base) is not None else default
+        return d.get(base)
+
+    def optics(self, sect, key):
+        """Зум/ирис/фокус головы для точки: [pan, tilt, zoom, iris, focus] → {zoom, iris, focus}; нет — {}."""
+        v = self._pos_raw(sect, key)
+        return dict(zip(OPTICS, v[2:5])) if v is not None and len(v) >= 5 else {}
 
     def aim_points(self):
         """Все точки луча и головы в порядке спектакля: (раздел, точка, первый сигнал)."""
@@ -744,6 +755,7 @@ def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
         lvl, col = st.get("SPOT", (0.0, show.palettes[show.map["spot_head"]["color"]]))
         pan, tilt = show.P("spot", st["_spot_pos"], home.get(hfx) or (0, 0))
         scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col}
+        scene[hfx].update(show.optics("spot", st["_spot_pos"]))
     return scene
 
 
@@ -1095,9 +1107,10 @@ def final_scene(show, st, t, anim, master=1.0):
         i = show.cue_index(t)
         hf = (show.map.get("head_fx") or {}).get(show.timed[i]["id"]) if i >= 0 else None
         for k, v in (hf or {}).items():
-            if k == "iris_open":          # ирис из точки (255) в открытый (0) за v секунд от начала сигнала
+            if k == "iris_open":          # ирис из точки (255) в наведённый в calib (или открытый 0) за v секунд
                 p = min(1.0, max(0.0, (t - show.timed[i]["time"]) / float(v)))
-                scene[hfx]["iris"] = round(255 * (1 - p))
+                to = scene[hfx].get("iris", 0)
+                scene[hfx]["iris"] = round(to + (255 - to) * (1 - p))
             else:
                 scene[hfx][k] = v
     # второй луч на Оповідача — K200, если голова свободна (окно с запасом: заранее встать в темноте)
@@ -1108,7 +1121,7 @@ def final_scene(show, st, t, anim, master=1.0):
                 on = st.get("_beam_pos") == "NARR" and a <= t
                 pan, tilt = show.P("spot", "K_NARR", getattr(show, "homes", {}).get(hfx) or (0, 0))
                 scene[hfx] = {"dimmer": bm.get("dimmer", 0.0) if on else 0.0, "pan": pan, "tilt": tilt,
-                              "color": show.palettes.get("WHITE")}
+                              "color": show.palettes.get("WHITE"), **show.optics("spot", "K_NARR")}
                 break
     if st.get("_video") and st["_video"][2] > 0:
         # контровой во время клипа — только видео-слой (эффекты его не трогают);
@@ -1488,59 +1501,84 @@ class Runner:
                       f" {int(self.show.pulse_gain * 100)} %")
 
     def aim(self, name):
-        """Навести точку; Enter — сохранить. В calib: n — пропустить, q — закончить. Возвращает 'ok'/'skip'/'quit'."""
+        """Навести точку; Enter — сохранить. В calib: n — пропустить, b — назад, q — закончить.
+        У K200 ещё зум/ирис/фокус — сохраняются в точке. Возвращает 'ok'/'skip'/'back'/'quit'."""
         base = name.split(".")[0]
         sect = "spot" if base in SPOT_POSITIONS or base in self.show.pos.get("spot", {}) else "beam"
         fx = self.show.map["spot_head"]["fixture"] if sect == "spot" else self.show.map["beam"]
         if not fx:
             self.say("Головы в зал пока нет (spot_head.fixture в rig_map.yaml)")
             return "skip"
+        fix = self.engine.rig.fixtures.get(fx)
+        has_opt = [o for o in OPTICS if fix is not None and o in fix.types]
         self.show.pos.setdefault(sect, {})
         # старт: своя точка → та же точка в другой сцене (последняя наведённая) → общая → home прибора
         same = [v for k, v in self.show.pos[sect].items() if k.split(".")[0] == base and v is not None]
-        start = (self.show.pos[sect].get(name) or (same[-1] if same else None)
-                 or getattr(self.engine.rig.fixtures.get(fx), "home", None) or [0, 0])
-        pan, tilt = start
+        start = list(self.show.pos[sect].get(name) or (same[-1] if same else None)
+                     or getattr(fix, "home", None) or [0, 0])
+        pan, tilt = start[:2]
+        opt = dict(OPTICS_DEFAULT)
+        opt.update(dict(zip(OPTICS, start[2:5])))
         was = self.hold
         self.hold = True
-        print(f"Наводка {name} ({fx}). a/d pan ∓2°, w/s tilt ±2°, заглавные = 10°, Enter = сохранить")
+        inv = getattr(fix, "aim_invert", set())
+        print(f"Наводка {name} ({fx}). a/d pan, w/s tilt (2°, заглавные 10°)"
+              + (". z/x зум, i/o ирис (уже/шире), f/g фокус (5, заглавные 25)" if has_opt else "")
+              + ". Enter — сохранить, b — назад, n — пропуск, q — стоп")
         while True:
-            self.engine.apply({fx: {"dimmer": 0.7, "pan": pan, "tilt": tilt, "color_wheel": 0, "gobo": 0,
-                                    "auto_mode": 0, "control": 0, "color": "white"}}, fade=0)
-            k = input(f"  {name}: pan={pan} tilt={tilt} > ").strip()
+            st = {"dimmer": 0.7, "pan": pan, "tilt": tilt, "color_wheel": 0, "gobo": 0,
+                  "auto_mode": 0, "control": 0, "color": "white"}
+            st.update({o: opt[o] for o in has_opt})
+            self.engine.apply({fx: st}, fade=0)
+            extra = "".join(f" {o}={opt[o]}" for o in has_opt)
+            k = input(f"  {name}: pan={pan} tilt={tilt}{extra} > ").strip()
             if not k:
                 break
-            if k.lower() in ("n", "q"):
+            if k.lower() in ("n", "q", "b"):
                 self.hold = was
-                return "skip" if k.lower() == "n" else "quit"
+                return {"n": "skip", "q": "quit", "b": "back"}[k.lower()]
             for ch in k:
                 step = 10 if ch.isupper() else 2
-                inv = getattr(self.engine.rig.fixtures.get(fx), "aim_invert", set())
-                pan += (-1 if "pan" in inv else 1) * {"a": -step, "d": step}.get(ch.lower(), 0)
-                tilt += (-1 if "tilt" in inv else 1) * {"w": step, "s": -step}.get(ch.lower(), 0)
-        self.show.pos[sect][name] = [pan, tilt]
+                c = ch.lower()
+                pan += (-1 if "pan" in inv else 1) * {"a": -step, "d": step}.get(c, 0)
+                tilt += (-1 if "tilt" in inv else 1) * {"w": step, "s": -step}.get(c, 0)
+                ostep = 25 if ch.isupper() else 5
+                for o, (minus, plus) in (("zoom", "zx"), ("iris", "oi"), ("focus", "fg")):
+                    if o in has_opt and c in (minus, plus):
+                        opt[o] = max(0, min(255, opt[o] + (ostep if c == plus else -ostep)))
+        self.show.pos[sect][name] = [pan, tilt] + [opt[o] for o in OPTICS] if has_opt else [pan, tilt]
         with open(os.path.join(DIR, "positions.yaml"), "w", encoding="utf-8") as f:
-            f.write("# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.\n")
+            f.write("# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; у K200 [pan, tilt, zoom, iris, focus];\n"
+                    "# null = ещё не наведено → home прибора. Наводить: calib / aim ИМЯ в шоу.\n")
             yaml.safe_dump(self.show.pos, f, allow_unicode=True, default_flow_style=None, sort_keys=False)
-        self.say(f"сохранено: {sect}.{name} = [{pan}, {tilt}]")
+        self.say(f"сохранено: {sect}.{name} = {self.show.pos[sect][name]}")
         self.hold = was
         return "ok"
 
     def calib(self, start=""):
-        """Пройти все точки луча и головы по порядку спектакля: свет встаёт как в сцене, наводим, Enter."""
+        """Пройти все точки луча и головы по порядку спектакля: свет встаёт как в сцене, наводим, Enter; b — назад."""
         pts = self.show.aim_points()
         if start:
             pts = [p for p in pts if p[1].upper().startswith(start.upper())] or pts
-        print(f"Калибровка: {len(pts)} точек. Enter — сохранить, n — пропустить, q — закончить.")
-        for k, (sect, key, cue) in enumerate(pts, 1):
+        print(f"Калибровка: {len(pts)} точек. Enter — сохранить, b — назад, n — пропустить, q — закончить.")
+        k = 0
+        while 0 <= k < len(pts):
+            sect, key, cue = pts[k]
             if cue is not None:
                 idx = next(i for i, q in enumerate(self.show.timed) if q is cue)
                 self.go_to(idx)
                 time.sleep(min(3.0, cue["fade"] + 0.5))
             who = "голова в зал" if sect == "spot" else "луч Mini Spot"
-            print(f"\n[{k}/{len(pts)}] {key} — {who}" + (f", {cue['id']} сц.{cue['scene']}: {cue['note'][:70]}" if cue else ", Оповідач"))
-            if self.aim(key) == "quit":
+            print(f"\n[{k + 1}/{len(pts)}] {key} — {who}" + (f", {cue['id']} сц.{cue['scene']}: {cue['note'][:70]}" if cue else ", Оповідач"))
+            r = self.aim(key)
+            if r == "quit":
                 break
+            if r == "back":
+                if k == 0:
+                    print("  это первая точка")
+                k = max(0, k - 1)
+                continue
+            k += 1
         self.say("калибровка закончена; позиции — shows/christmas_tc/positions.yaml")
 
 
