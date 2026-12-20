@@ -1201,7 +1201,7 @@ class Effects:
                 cols = e.get("colors") or ["WARM"]
                 for j, f in enumerate(fl):
                     v = math.exp(-((j - pos) / w) ** 2) * e.get("level", 0.6) * k
-                    if j >= n - 4 and pos >= j:       # пятно дошло до последних (следующая сцена) — они держатся до out
+                    if j >= n - int(e.get("hold", 4)) and pos >= j:   # дошло до приборов следующей сцены — держатся до out
                         v = e.get("level", 0.6) * k
                     if v <= 0.005:
                         continue
