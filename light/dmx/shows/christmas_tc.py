@@ -1522,7 +1522,7 @@ class Runner:
         was = self.hold
         self.hold = True
         inv = getattr(fix, "aim_invert", set())
-        print(f"Наводка {name} ({fx}). a/d pan, w/s tilt (2°, заглавные 10°)"
+        print(f"Наводка {name} ({fx}). a/d pan, w/s tilt (2°, заглавные 10°), точно 0,5°: [ ] pan, - = tilt"
               + (". z/x зум, i/o ирис (уже/шире), f/g фокус (15, заглавные 60)" if has_opt else "")
               + ". Enter — сохранить, b — назад, n — пропуск, q — стоп")
         while True:
@@ -1531,7 +1531,7 @@ class Runner:
             st.update({o: opt[o] for o in has_opt})
             self.engine.apply({fx: st}, fade=0)
             extra = "".join(f" {o}={opt[o]}" for o in has_opt)
-            k = input(f"  {name}: pan={pan} tilt={tilt}{extra} > ").strip()
+            k = input(f"  {name}: pan={pan:g} tilt={tilt:g}{extra} > ").strip()
             if not k:
                 break
             if k.lower() in ("n", "q", "b"):
@@ -1542,6 +1542,8 @@ class Runner:
                 c = ch.lower()
                 pan += (-1 if "pan" in inv else 1) * {"a": -step, "d": step}.get(c, 0)
                 tilt += (-1 if "tilt" in inv else 1) * {"w": step, "s": -step}.get(c, 0)
+                pan += (-1 if "pan" in inv else 1) * {"[": -0.5, "]": 0.5}.get(ch, 0)     # точно: 0,5°
+                tilt += (-1 if "tilt" in inv else 1) * {"=": 0.5, "-": -0.5}.get(ch, 0)
                 ostep = 60 if ch.isupper() else 15
                 for o, (minus, plus) in (("zoom", "zx"), ("iris", "oi"), ("focus", "fg")):
                     if o in has_opt and c in (minus, plus):
