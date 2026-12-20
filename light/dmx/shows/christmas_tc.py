@@ -770,8 +770,11 @@ class Show:
                 prev_sc, p = vsc(a_ - 0.001)[1], scurve((t - a_) / ramp)
             for g in self.map["video"]["owns"]:
                 l0, c0 = st.get(g, (0.0, col))
-                f0, f1 = float(prev_sc.get(g, 1.0)), float(sc.get(g, 1.0))
-                lv = lvl * (f0 + (f1 - f0) * p)
+                def lv_of(d):           # число — доля от клипа; "7%" — ровный уровень без пульсов
+                    v = d.get(g, 1.0)
+                    return float(str(v).rstrip("%")) / 100 if str(v).endswith("%") else lvl * float(v)
+                v0, v1 = lv_of(prev_sc), lv_of(sc)
+                lv = v0 + (v1 - v0) * p
                 st[g] = (l0 + (lv - l0) * env, _mixc(c0, col, env))
             st["_video"] = (seg["id"], lvl, env)
         return st
