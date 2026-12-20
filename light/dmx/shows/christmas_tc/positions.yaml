@@ -1,6 +1,24 @@
 # Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.
-# 19.12: приборы на ферме — все точки сброшены, наводятся заново (calib). Старые — positions_balcony_16-12.yaml.
-beam: {SOURCE: null, ANGEL_L: null, JOSEPH: null, ANGEL_FIELD: null, ANGELS: null,
-  STAR: null, JOSEPH_HOUSE: null, TOMB: null, NARR: null}
-spot: {P_IRYNA: null, P_SOFIA: null, P_MAKSYM: null, P_ROMAN: null, P_KATYA: null,
-  P_OLENA: null, P_SERHIY: null, P_NAZAR: null, K_ANGELS: null, K_NARR: null}
+beam:
+  SOURCE: null
+  ANGEL_L: null
+  JOSEPH: null
+  ANGEL_FIELD: null
+  ANGELS: null
+  STAR: null
+  JOSEPH_HOUSE: null
+  TOMB: null
+  NARR: [-118.0, 74.0]
+spot:
+  P_IRYNA: null
+  P_SOFIA: null
+  P_MAKSYM: null
+  P_ROMAN: null
+  P_KATYA: null
+  P_OLENA: null
+  P_SERHIY: null
+  P_NAZAR: null
+  K_ANGELS: null
+  K_NARR: [52.0, 70.0]
+  P_IRYNA.2: [62.0, -58.0]
+  P_SOFIA.2: [72.0, 66.0]
