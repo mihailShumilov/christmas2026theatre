@@ -247,7 +247,7 @@ function drawStatic() {
   poly([[sc.x[0], D - 0.02, sc.z[0]], [sc.x[1], D - 0.02, sc.z[0]], [sc.x[1], D - 0.02, sc.z[1]], [sc.x[0], D - 0.02, sc.z[1]]], "#141418", "#2c2c33");
   // подписи зон
   ctx.font = `${Math.round(H * 0.022)}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#3a3a44";
-  for (const z of L.zones || []) { const p = P([z.x, 0.6, 0]); if (p) ctx.fillText(z.text, p.x, p.y); }
+  for (const z of L.zones || []) { const p = P([z.x, z.y ?? 0.6, 0]); if (p) ctx.fillText(z.text, p.x, p.y); }
 }
 
 function drawScreen(seg, t, running) {
@@ -347,9 +347,7 @@ function drawLights(now, dt) {
   }
   ctx.globalCompositeOperation = "source-over";
   // корпуса приборов и фермы
-  const w2 = L.stage.width / 2;
-  line3([-w2, -7, 5.25], [w2, -7, 5.25], "#3a3a44", 3);
-  line3([-w2, 4.2, 5.25], [w2, 4.2, 5.25], "#2e2e36", 3);
+  for (const tr of trusses()) line3([-tr.width / 2, tr.y, tr.z + 0.25], [tr.width / 2, tr.y, tr.z + 0.25], "#3a3a44", 3);
   ctx.font = `${Math.max(9, Math.round(H * 0.016))}px ui-monospace, Menlo, monospace`; ctx.textAlign = "center";
   const byName = {}; for (const f of fxs) byName[f.n] = f;
   for (const n in FX) {
@@ -375,7 +373,9 @@ function drawPlan(fxs, items, now) {
   pctx.fillStyle = "#16161b"; pctx.fillRect(sx(-S.width / 2), sy(S.depth), sx(S.width / 2) - sx(-S.width / 2), sy(0) - sy(S.depth));
   pctx.fillStyle = "#0e0e12"; pctx.fillRect(sx(-S.width / 2 - 1), sy(0), sx(S.width / 2 + 1) - sx(-S.width / 2 - 1), sy(y0) - sy(0));
   pctx.strokeStyle = "#3a3a44"; pctx.lineWidth = 2;
-  for (const y of [-7, 4.2]) { pctx.beginPath(); pctx.moveTo(sx(-S.width / 2), sy(y)); pctx.lineTo(sx(S.width / 2), sy(y)); pctx.stroke(); }
+  for (const tr of trusses()) { pctx.beginPath(); pctx.moveTo(sx(-tr.width / 2), sy(tr.y)); pctx.lineTo(sx(tr.width / 2), sy(tr.y)); pctx.stroke(); }
+  const scx = L.screen.x; pctx.strokeStyle = "#55556a"; pctx.lineWidth = 3;
+  pctx.beginPath(); pctx.moveTo(sx(scx[0]), sy(S.depth)); pctx.lineTo(sx(scx[1]), sy(S.depth)); pctx.stroke();
   pctx.globalCompositeOperation = "lighter";
   const k = w / (x1 - x0);
   for (const it of items) {
@@ -392,6 +392,8 @@ function drawPlan(fxs, items, now) {
   pctx.fillStyle = "#55556a"; pctx.font = `${Math.round(h * 0.035)}px sans-serif`; pctx.textAlign = "center";
   pctx.fillText("СЦЕНА", sx(0), sy(S.depth - 0.9)); pctx.fillText("ЗАЛ", sx(0), sy(-11));
 }
+
+const trusses = () => L.trusses || [{y: -7, z: 5, width: L.stage.width}, {y: 4.2, z: 5, width: L.stage.width}];
 
 // ---------------------------------------------------------------- шкала времени
 let tlRange = [0, 60];
