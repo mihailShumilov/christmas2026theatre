@@ -76,7 +76,7 @@ from dmxlight.timecode import MtcClock, parse_tc  # noqa: E402
 
 OPTICS = ("zoom", "iris", "focus")      # K200: сохраняются в точке вместе с pan/tilt (calib)
 OPTICS_DEFAULT = {"zoom": 128, "iris": 0, "focus": 128}
-SPOT_POSITIONS = ["P_IRYNA", "P_SOFIA", "P_MAKSYM", "P_ROMAN", "P_KATYA", "P_OLENA", "P_SERHIY", "P_NAZAR"]
+SPOT_POSITIONS = ["P_IRYNA", "P_VERONIKA", "P_MAKSYM", "P_ROMAN", "P_VITA", "P_OLIA", "P_SERHIY", "P_NAZAR"]
 
 
 def _load(name):
@@ -123,7 +123,8 @@ class Show:
         self.map = _load("rig_map.yaml")
         self.pos = _load("positions.yaml")
         raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
-        self.cues_raw = raw["cues"]
+        self.cues_raw = self._rename(raw["cues"])
+        self.pos = {sec: {self._rename(k): v for k, v in (d or {}).items()} for sec, d in (self.pos or {}).items()}
         self.zero = parse_tc(self.map["data"].get("timeline_zero", "01:00:00:00"), self.map["data"].get("fps", 25))
         self.palettes = {k: {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": v[3] / 255}
                          for k, v in self.map["palettes"].items()}
@@ -146,6 +147,22 @@ class Show:
         self._compile()
         self.video = Video(self)
         self.effects = Effects(self)
+
+    def _rename(self, x):
+        """Имена из актуального сценария/фонограммы поверх ТЗ (rig_map rename): точки P_SOFIA → P_VERONIKA,
+        в заметках «Софію» → «Вероніку». Файл ТЗ не правим."""
+        import re
+        rn = self.map.get("rename") or {}
+        if isinstance(x, dict):
+            return {k: self._rename(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [self._rename(v) for v in x]
+        if isinstance(x, str):
+            for a, b in (rn.get("points") or {}).items():
+                x = re.sub(rf"\b{a}\b", b, x)
+            for a, b in (rn.get("words") or {}).items():
+                x = re.sub(rf"(?<![\w']){a}(?![\w'])", b, x)
+        return x
 
     # --- таймлайн звукового проекта -----------------------------------------
     def _load_timeline(self):

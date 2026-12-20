@@ -11,14 +11,14 @@ beam:
   NARR: [-118.0, 74.0]
 spot:
   P_IRYNA: null
-  P_SOFIA: null
+  P_VERONIKA: null
   P_MAKSYM: null
   P_ROMAN: null
-  P_KATYA: null
-  P_OLENA: null
+  P_VITA: null
+  P_OLIA: null
   P_SERHIY: null
   P_NAZAR: null
   K_ANGELS: null
   K_NARR: [52.0, 70.0]
   P_IRYNA.2: [62.0, -58.0]
-  P_SOFIA.2: [72.0, 66.0]
+  P_VERONIKA.2: [72.0, 66.0]
