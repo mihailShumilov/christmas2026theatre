@@ -9,7 +9,8 @@
   python -m dmxlight sides [--step 3]      — проверка сторон: левая красная, правая синяя (по кругу)
   python -m dmxlight probe k200            — ручной перебор каналов прибора (узнать, какой канал что делает)
   python -m dmxlight blackout
-Общие опции: --port /dev/cu.usbmodemXXXX, --dry-run (без адаптера), --patch other.yaml
+Общие опции: --port /dev/cu.usbmodemXXXX, --dry-run (без адаптера), --patch other.yaml,
+  --sim (симулятор в браузере вместо адаптера; --audio mp3, --video-dir папка клипов, --sim-port 8765)
 """
 from __future__ import annotations
 
@@ -141,6 +142,10 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--patch")
     ap.add_argument("--step", type=float, default=2.0, help="секунд на прибор в test")
+    ap.add_argument("--sim", action="store_true", help="симулятор: вместо адаптера сцена в браузере")
+    ap.add_argument("--sim-port", type=int, default=8765)
+    ap.add_argument("--audio", help="mp3 фонограммы для симулятора (можно выбрать и на странице)")
+    ap.add_argument("--video-dir", help="папка с клипами для экрана симулятора (по умолчанию video/clips репо)")
     a = ap.parse_args(argv)
 
     if a.cmd == "ports":
@@ -157,7 +162,14 @@ def main(argv=None):
         print(rig.table())
         return
 
-    engine = Engine(rig, open_driver(a.port, a.dry_run)).start()
+    if a.sim:
+        if a.cmd == "aim":
+            raise SystemExit("aim в симуляторе не нужен: он сохраняет home в патч. Наводка — только на месте.")
+        from .sim import open_sim
+        driver = open_sim(rig, a.patch, a.sim_port, a.audio, a.video_dir)
+    else:
+        driver = open_driver(a.port, a.dry_run)
+    engine = Engine(rig, driver).start()
     try:
         if a.cmd == "blackout":
             engine.blackout(0)

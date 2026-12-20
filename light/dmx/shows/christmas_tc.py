@@ -1489,6 +1489,9 @@ class Runner:
         c = cmd.strip()
         low = c.lower()
         sh = self.show
+        if getattr(self.engine.driver, "simulated", False) and low.split()[:1] in (["calib"], ["aim"]):
+            self.say("в симуляторе calib/aim выключены: они перезаписали бы positions.yaml. Наводка — только на месте.")
+            return
         if low == "":
             if self.mode == "man":
                 self.go_to(self.man_index + 1)
@@ -1751,6 +1754,8 @@ def main(engine):
     print(__doc__.split("Команды в шоу")[1])
     print(f"Таймлайн: {show.source or 'approx_time'}; сигналов: {len(show.timed)} + ручных {len(show.manual)}")
     r = Runner(engine, show)
+    if hasattr(engine.driver, "attach"):          # симулятор (--sim): страница двигает часы и шлёт команды
+        engine.driver.attach(r)
     print("Режим ЧАСОВ. До начала: pre (предпоказ). Старт фонограммы: start (или start 3 с отсчётом).")
     th = threading.Thread(target=r.loop, daemon=True)
     th.start()
