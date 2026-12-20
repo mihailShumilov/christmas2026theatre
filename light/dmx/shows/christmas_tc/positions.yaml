@@ -1,4 +1,5 @@
-# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; null = ещё не наведено → home прибора.
+# Позиции: beam = Mini Spot, spot = голова в зал (K200). [pan, tilt]; у K200 [pan, tilt, zoom, iris, focus];
+# null = ещё не наведено → home прибора. Наводить: calib / aim ИМЯ в шоу.
 beam:
   SOURCE: null
   ANGEL_L: null
@@ -19,6 +20,9 @@ spot:
   P_SERHIY: null
   P_NAZAR: null
   K_ANGELS: null
-  K_NARR: [52.0, 70.0]
-  P_IRYNA.2: [62.0, -58.0]
-  P_VERONIKA.2: [72.0, 66.0]
+  K_NARR: [52.0, 70.0, 128, 0, 128]
+  P_IRYNA.2: [62.0, -56.0, 128, 150, 128]
+  P_VERONIKA.2: [72.0, 70.0, 75, 165, 255]
+  P_MAKSYM.2: [-44.0, -22.0, 128, 180, 128]
+  P_ROMAN.2: [100.0, 66.0, 83, 165, 128]
+  P_VITA.2: [12.0, 4.0, 128, 0, 128]
