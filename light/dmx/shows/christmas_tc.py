@@ -1189,6 +1189,28 @@ class Effects:
                     d = scene[f]["dimmer"]
                     if d > 0:
                         scene[f]["dimmer"] = min(1.0, d * (1 + e.get("amount", 0.3) * k))
+            elif typ == "sweep":
+                # 20.12 (Michael): «плавный переезд по приборам слева направо» — светлое пятно бежит по списку
+                # приборов (target — по порядку слева направо), может зажигать погашенные. width — ширина пятна
+                # в приборах, level — яркость, colors — цвет от начала к концу пути.
+                fl = e["fixtures"]
+                n, w = len(fl), float(e.get("width", 2.0))
+                span = e.get("travel", e["t1"] - e["t0"] - e.get("out", 1))
+                p = min(1.0, max(0.0, (t - e["t0"]) / span))
+                pos = -w + p * (n - 1 + w)          # от «до первого» до последнего прибора
+                cols = e.get("colors") or ["WARM"]
+                for j, f in enumerate(fl):
+                    v = math.exp(-((j - pos) / w) ** 2) * e.get("level", 0.6) * k
+                    if j >= n - 4 and pos >= j:       # пятно дошло до последних (следующая сцена) — они держатся до out
+                        v = e.get("level", 0.6) * k
+                    if v <= 0.005:
+                        continue
+                    s = scene.setdefault(f, {"dimmer": 0.0})
+                    x = j / max(1, n - 1) * (len(cols) - 1)
+                    a, b = cols[int(x)], cols[min(len(cols) - 1, int(x) + 1)]
+                    col = _mix(pal[a], pal[b], x - int(x))
+                    if v > s.get("dimmer", 0.0):
+                        s["dimmer"], s["color"] = v, col
             elif typ == "flash" and e.get("blind"):
                 continue                     # «ослепление» — в самом конце final_scene (blind_flash)
             elif typ == "flash":
