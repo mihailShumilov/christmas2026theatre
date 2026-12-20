@@ -71,9 +71,6 @@ effects:
   - {name: "Переход 8→9: от исторической части в темноту «вікон»", from: Q54.9+0.5, to: Q55-0.3, in: 1, out: 1.5, travel: 9,
      type: sweep, width: 1.6, level: 0.35, hold: 0, colors: [GOLD, DEEP_BLUE],
      target: [fpar4, par6, cob4, par5, cob3, par4, fpar3, par3, fpar2, cob2, par2, par1, cob1, fpar1]}
-  - {name: "Переход 9→10: к кімнаті", from: Q64.9+0.5, to: Q65+2.5, in: 1, out: 2, travel: 12.3,
-     type: sweep, width: 1.6, level: 0.5, hold: 2, colors: [DEEP_BLUE, WINTER_BLUE, WARM],
-     target: [fpar4, par6, cob4, par5, cob3, par4, fpar3, par3, fpar2, cob2, par1, par2, cob1]}
   - {name: "Дорога: закат густеет к ночи", from: Q25, to: Q26, in: 3, out: 2,
      type: tint, target: [WALL, BACK], color: FIRE, amount: 0.5}
   - {name: "Ясли: свет каганца", from: Q26, to: Q29, in: 3, out: 3,
