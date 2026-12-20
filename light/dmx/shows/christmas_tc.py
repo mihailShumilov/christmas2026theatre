@@ -123,7 +123,7 @@ class Show:
         self.map = _load("rig_map.yaml")
         self.pos = _load("positions.yaml")
         raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
-        self.cues_raw = self._rename(raw["cues"])
+        self.cues_raw = self._rename(raw["cues"]) + [dict(c) for c in (self.map.get("extra_cues") or [])]
         self.pos = {sec: {self._rename(k): v for k, v in (d or {}).items()} for sec, d in (self.pos or {}).items()}
         self.zero = parse_tc(self.map["data"].get("timeline_zero", "01:00:00:00"), self.map["data"].get("fps", 25))
         self.palettes = {k: {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": v[3] / 255}
@@ -143,6 +143,25 @@ class Show:
             t0 = byid[str(cid)] + float(off)
             self.fog_spans.append((t0, t0 + float(dur), str(cid)))
         self.times = [c["time"] for c in self.timed]
+        # диапазоны по сигналам: [от, до) — до = время сигнала «до» (или конец спектакля)
+        def _rng(a, b):
+            ta = byid.get(str(a))
+            tb = byid.get(str(b), 1e9) if b is not None else 1e9
+            if ta is None:
+                self.errors.append(f"rig_map: нет сигнала {a}")
+                return None
+            return ta, tb
+        self._nd_skip = [r for r in (_rng(*x) for x in (self.map.get("narr_dim") or {}).get("skip") or []) if r]
+        self._vscale = []
+        split = self.map.get("split", {})
+        for a, b, d in (self.map.get("video_scale") or []):
+            r = _rng(a, b)
+            if r:
+                dd = {}
+                for g, v in d.items():
+                    for gg in split.get(g, [g]):
+                        dd[gg] = v
+                self._vscale.append((r[0], r[1], dd))
         self.pulse_gain, self.pulses_on = float(self.map.get("video", {}).get("gain", 1.0)), True
         self._compile()
         self.video = Video(self)
@@ -270,6 +289,11 @@ class Show:
             state = dict(c.get("state") or {})
             for g, v in ((self.map.get("add_state") or {}).get(str(c["id"])) or {}).items():
                 state.setdefault(g, v)          # добавки из rig_map (ТЗ-файл не правим)
+            for g, v in ((self.map.get("set_state") or {}).get(str(c["id"])) or {}).items():
+                if v is None:                   # правки по прогону (rig_map set_state): null — убрать группу
+                    state.pop(g, None)
+                else:
+                    state[g] = v
             out.append({"id": str(c["id"]), "scene": str(c.get("scene", "")), "time": t,
                         "fade": float(c.get("fade") or 0), "state": state,
                         "note": c.get("note", ""), "at": at})
@@ -286,10 +310,12 @@ class Show:
         if getattr(self, "_hnw", None) is None:
             self._hnw = []
             if (self.map.get("narr_follow") or {}).get("head", True):
-                for a, b, ns in getattr(self, "narr_windows", []):
+                allw = ([(a, b, ns, False) for a, b, ns in getattr(self, "narr_windows", [])]
+                        + [(a, b, ns, True) for a, b, ns in getattr(self, "narr_head_only", [])])
+                for a, b, ns, only in sorted(allw):
                     ts = [a - 2.5 + k * 0.25 for k in range(int((b - a + 5.0) / 0.25) + 1)]
                     if all(self.state(t).get("SPOT", (0.0,))[0] <= 0.001 for t in ts):
-                        self._hnw.append((a, b, ns))
+                        self._hnw.append((a, b, ns, only))
         return self._hnw
 
     # --- позиции по сценам -----------------------------------------------------
@@ -351,7 +377,8 @@ class Show:
         d = {"level": float(toks[0]) / 100}
         for tok in toks[1:]:
             if tok.startswith("@"):
-                if tok[1:] not in self.pos["beam"] and tok[1:] not in self.pos.get("spot", {}):
+                if (tok[1:] not in self.pos["beam"] and tok[1:] not in self.pos.get("spot", {})
+                        and not tok[1:].startswith("K_")):
                     self.errors.append(f"{cid}: нет позиции {tok} (positions.yaml)")
                 d["pos"] = self._scene_pos(cid, tok[1:])
             else:
@@ -371,6 +398,9 @@ class Show:
         self.spot_ev = []
         self.room_only_cues = []
         tgt, split_base = {}, {}
+        sides = self.map.get("sides") or {}
+        side_min = float(sides.get("min", 0.0))
+        hist_groups = sides.get("hist", [])
         for c in self.timed:
             for g, v in c["state"].items():
                 if g in known and g != "NARR_FOLLOW":
@@ -386,6 +416,11 @@ class Show:
                     if g not in c["state"] and self.tracks.get(rest_g) and self.tracks[rest_g][-1][1] > 0:
                         self.tracks[rest_g].append([c["time"], 0.0, None, c["fade"], c["id"]])
             # BACK/WALL: на стороне кімнати не ярче самой кімнати; на другой стороне — 0, если играет только кімната
+            # 20.12 (Michael): контровой и бар горят только на той стороне, где играют. Сторона «играет»,
+            # если её фронт ≥ sides.min; уровень не выше фронта этой стороны.
+            hist = max([tgt.get(x, 0.0) for x in hist_groups] or [1.0])
+            hist_cap = hist if hist >= side_min else 0.0
+            room_cap = tgt.get("ROOM", 0.0) if tgt.get("ROOM", 0.0) >= side_min else 0.0
             for g, (room_g, rest_g) in split.items():
                 d = None
                 if g in c["state"]:
@@ -394,10 +429,13 @@ class Show:
                         d = None
                 if d is not None:
                     split_base[g] = d["level"]
-                    self.tracks.setdefault(rest_g, []).append(
-                        [c["time"], 0.0 if room_only else d["level"], d.get("color"), c["fade"], c["id"]])
+                if d is not None or any(x in c["state"] for x in hist_groups):
+                    lvl = 0.0 if room_only else min(split_base.get(g, 0.0), hist_cap)
+                    rest_tr = self.tracks.setdefault(rest_g, [])
+                    if d is not None or not rest_tr or abs(rest_tr[-1][1] - lvl) > 0.001:
+                        rest_tr.append([c["time"], lvl, d.get("color") if d else None, c["fade"], c["id"]])
                 if d is not None or "ROOM" in c["state"]:
-                    lvl = min(split_base.get(g, 0.0), tgt.get("ROOM", 0.0))
+                    lvl = min(split_base.get(g, 0.0), room_cap)
                     room_tr = self.tracks.setdefault(room_g, [])
                     if d is not None or not room_tr or abs(room_tr[-1][1] - lvl) > 0.001:
                         room_tr.append([c["time"], lvl, d.get("color") if d else None, c["fade"], c["id"]])
@@ -510,6 +548,8 @@ class Show:
         if not nf.get("beam"):
             return
         narr_first = nf.get("priority", "narrator") == "narrator"
+        head_only = nf.get("priority") == "scene_head"   # 20.12: луч занят сценой → Оповідач только головой K200
+        self.narr_head_only = []
         self.follow_ev.sort()
         scene = sorted(self.beam_ev, key=lambda e: e[0])
         busy, start = [], None          # когда луч занят сценой
@@ -534,6 +574,9 @@ class Show:
         out = list(scene)
         for a0, b1, n, ns in spans:
             clash = [c for c in busy if c[0] - 2.5 < b1 + nf["down"] and c[1] + 2.0 > a0]
+            if clash and head_only:
+                self.narr_head_only.append((a0, b1, ns))
+                continue
             if clash and not narr_first:
                 self.narr_conflicts.append((a0, ns, clash[0][2]))
                 continue
@@ -662,6 +705,26 @@ class Show:
                         boost = max(boost, 1 - scurve((t - b - nf["after"]) / nf["down"]))
             lvl, col = st["NARR"]
             st["NARR"] = (max(lvl, nf["level"] * boost), col)
+        # 20.12 (Michael): пока говорит Оповідач — сцена темнеет, остаётся луч на нём (rig_map narr_dim)
+        nd = self.map.get("narr_dim")
+        if follow and nd and not any(a <= t < b for a, b in self._nd_skip):
+            nf = self.map["narr_follow"]
+            boost = 0.0
+            for a, b in self.narr_lines:
+                a0, b1 = a - nf["before"], b + nf["after"]
+                if a0 - nd["up"] <= t <= b1 + nd["down"]:
+                    if t < a0:
+                        boost = max(boost, scurve((t - a0 + nd["up"]) / nd["up"]))
+                    elif t <= b1:
+                        boost = 1.0
+                    else:
+                        boost = max(boost, 1 - scurve((t - b1) / nd["down"]))
+            if boost > 0:
+                k = 1 - (1 - float(nd["level"])) * boost
+                for g in nd["groups"]:
+                    if g in st:
+                        st[g] = (st[g][0] * k, st[g][1])
+                st["_narr_dim"] = k
         i = bisect.bisect_right(self.beam_pos_times, t) - 1
         st["_beam_pos"] = self.beam_pos[i][1] if i >= 0 else "SOURCE"
         cols = [p[2] for p in self.beam_pos[:i + 1] if p[2]]
@@ -672,9 +735,11 @@ class Show:
         v = self.video.at(t, self.pulse_gain if self.pulses_on else 0.0) if hasattr(self, "video") else None
         if v:
             seg, env, lvl, col = v
+            sc = next((d for a, b, d in self._vscale if a <= t < b), {})
             for g in self.map["video"]["owns"]:
                 l0, c0 = st.get(g, (0.0, col))
-                st[g] = (l0 + (lvl - l0) * env, _mixc(c0, col, env))
+                lv = lvl * float(sc.get(g, 1.0))
+                st[g] = (l0 + (lv - l0) * env, _mixc(c0, col, env))
             st["_video"] = (seg["id"], lvl, env)
         return st
 
@@ -771,7 +836,8 @@ def to_scene(show: Show, st: dict, master: float = 1.0) -> dict:
     if hfx and st.get("_spot_pos"):
         lvl, col = st.get("SPOT", (0.0, show.palettes[show.map["spot_head"]["color"]]))
         pan, tilt = show.P("spot", st["_spot_pos"], home.get(hfx) or (0, 0))
-        scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col}
+        scene[hfx] = {"dimmer": lvl * master, "pan": pan, "tilt": tilt, "color": col,
+                      "color_wheel": show.map["spot_head"].get("wheel", 0)}     # 20.12: лучи в зал тёплые
         scene[hfx].update(show.optics("spot", st["_spot_pos"]))
     return scene
 
@@ -1124,6 +1190,9 @@ def final_scene(show, st, t, anim, master=1.0):
         i = show.cue_index(t)
         hf = (show.map.get("head_fx") or {}).get(show.timed[i]["id"]) if i >= 0 else None
         for k, v in (hf or {}).items():
+            if k == "flicker":            # огонь: диммер дрожит на долю v (шум ~3 Гц)
+                scene[hfx]["dimmer"] *= 1 - float(v) * noise("fire", t * 3.0)
+                continue
             if k == "iris_open":          # ирис из точки (255) в наведённый в calib (или открытый 0) за v секунд
                 p = min(1.0, max(0.0, (t - show.timed[i]["time"]) / float(v)))
                 to = scene[hfx].get("iris", 0)
@@ -1132,13 +1201,25 @@ def final_scene(show, st, t, anim, master=1.0):
                 scene[hfx][k] = v
     # второй луч на Оповідача — K200, если голова свободна (окно с запасом: заранее встать в темноте)
     if t is not None and hfx in scene:
-        for a, b, _ in show.head_narr_windows():
-            if a - 2.5 <= t <= b + float(show.map["narr_follow"].get("down", 1.0)) + 0.1:
-                bm = scene.get(show.map["beam"], {})
-                on = st.get("_beam_pos") == "NARR" and a <= t
+        nf = show.map["narr_follow"]
+        for a, b, _, only in show.head_narr_windows():
+            if a - 2.5 <= t <= b + float(nf.get("down", 1.0)) + 0.1:
+                if only:                  # луч Mini Spot занят сценой (звезда) — Оповідач только головой
+                    if t < a:
+                        e = 0.0
+                    elif t < a + nf["up"]:
+                        e = scurve((t - a) / nf["up"])
+                    elif t <= b:
+                        e = 1.0
+                    else:
+                        e = 1 - scurve(min(1.0, (t - b) / nf["down"]))
+                    dim = float(nf["beam_level"]) * e * master
+                else:
+                    bm = scene.get(show.map["beam"], {})
+                    dim = bm.get("dimmer", 0.0) if st.get("_beam_pos") == "NARR" and a <= t else 0.0
                 pan, tilt = show.P("spot", "K_NARR", getattr(show, "homes", {}).get(hfx) or (0, 0))
-                scene[hfx] = {"dimmer": bm.get("dimmer", 0.0) if on else 0.0, "pan": pan, "tilt": tilt,
-                              "color": show.palettes.get("WHITE"), **show.optics("spot", "K_NARR")}
+                scene[hfx] = {"dimmer": dim, "pan": pan, "tilt": tilt, "color": show.palettes.get("WHITE"),
+                              "color_wheel": show.map["spot_head"].get("wheel", 0), **show.optics("spot", "K_NARR")}
                 break
     if st.get("_video") and st["_video"][2] > 0:
         # контровой во время клипа — только видео-слой (эффекты его не трогают);
@@ -1521,7 +1602,8 @@ class Runner:
         """Навести точку; Enter — сохранить. В calib: n — пропустить, b — назад, q — закончить.
         У K200 ещё зум/ирис/фокус — сохраняются в точке. Возвращает 'ok'/'skip'/'back'/'quit'."""
         base = name.split(".")[0]
-        sect = "spot" if base in SPOT_POSITIONS or base in self.show.pos.get("spot", {}) else "beam"
+        sect = ("spot" if base in SPOT_POSITIONS or base.startswith("K_") or base in self.show.pos.get("spot", {})
+                else "beam")
         fx = self.show.map["spot_head"]["fixture"] if sect == "spot" else self.show.map["beam"]
         if not fx:
             self.say("Головы в зал пока нет (spot_head.fixture в rig_map.yaml)")
@@ -1853,8 +1935,13 @@ def _cli():
                 print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — луч занят ({cid})")
             if show.map["spot_head"].get("fixture"):
                 w = show.head_narr_windows()
-                print(f"  Второй луч (голова {show.map['spot_head']['fixture']}, точка K_NARR): {len(w)} раз из {len(show.narr_windows)}"
+                ho = [x for x in w if x[3]]
+                print(f"  Второй луч (голова {show.map['spot_head']['fixture']}, точка K_NARR): {len(w) - len(ho)} раз из {len(show.narr_windows)}"
                       " (в остальных голова занята залом/ангелами)")
+                nho = len(getattr(show, "narr_head_only", []))
+                if nho:
+                    print(f"  Луч Mini Spot занят сценой (звезда и т. п.) → Оповідач только головой: {len(ho)} из {nho}"
+                          + ("" if len(ho) == nho else " (в остальных голова тоже занята — Оповідач без луча)"))
             if show.narr_taken:
                 print("  Спот уходит со сцены к Оповідачу (сценический луч на это время гаснет):")
                 for a0, ns, cid in show.narr_taken:
