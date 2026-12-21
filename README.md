@@ -9,7 +9,7 @@
 |---|---|
 | [`production-bible.md`](production-bible.md) | Канон: текущее решение, бриф, общие правила и запреты |
 | [`script/svyato/full-v2.md`](script/svyato/full-v2.md) | **Текущий сценарий** (редакция 2) |
-| [`script/svyato/actor-cues.md`](script/svyato/actor-cues.md) | Подсказки актёрам: время по фонограмме — реплика или действие |
+| [`script/svyato/actor-cues.md`](script/svyato/actor-cues.md) | Подсказки актёрам для суфлёра: строка = время от начала видео + реплика или действие (▸) |
 | [`timing/timeline.csv`](timing/timeline.csv) | Тайминг всех 225 реплик: номер, сцена, актёр, начало, слот, текст |
 | [`light/lighting-tz.md`](light/lighting-tz.md) | ТЗ на автоматический свет, v2 |
 | [`light/dmx/`](light/dmx/README.md) | Программа света (DMX) — установка и запуск в её README |
