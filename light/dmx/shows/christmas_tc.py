@@ -36,6 +36,11 @@
     man          ручной режим: Enter = GO (следующий сигнал), b = назад, Q18 = перейти
     clock        вернуться к часам (с текущего сигнала)
     tc           таймкод MTC из Logic (если когда-нибудь понадобится)
+  Синхронизация с LumenStage (видео на другом компьютере, OSC по UDP, порт в rig_map.yaml → lumenstage):
+    lumen        свет идёт за временем видео LumenStage: play — идёт, пауза/перемотка — то же самое,
+                 stop или нет связи — текущий свет держится. Вернуться к своим часам: clock
+    +0.1 / -0.1  в режиме lumen — подвинуть свет относительно видео (подстройка на слух), lumen 0 — сброс
+    lw           строка состояния LumenStage раз в секунду выкл/вкл (связь, состояние, время, расхождение, что горит)
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
@@ -73,6 +78,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import yaml  # noqa: E402
 
 from dmxlight.timecode import MtcClock, parse_tc  # noqa: E402
+from dmxlight.lumenstage import LumenClock  # noqa: E402
 
 OPTICS = ("zoom", "iris", "focus")      # K200: сохраняются в точке вместе с pan/tilt (calib)
 OPTICS_DEFAULT = {"zoom": 128, "iris": 0, "focus": 128}
@@ -1360,7 +1366,7 @@ def final_scene(show, st, t, anim, master=1.0):
 class Runner:
     def __init__(self, engine, show: Show):
         self.engine, self.show = engine, show
-        self.mode = "clock"       # clock | man | tc
+        self.mode = "clock"       # clock | man | tc | lumen
         self.clock_base = -1.0    # время спектакля, когда часы стоят / в момент запуска
         self.clock_t0 = None      # monotonic запуска; None = часы стоят
         self.hold = False
@@ -1382,6 +1388,13 @@ class Runner:
         self.lock = threading.RLock()
         mc = show.map["midi"]
         self.mtc = MtcClock(mc.get("port", "IAC"), mc.get("lost_after", 0.3)) if mc.get("enabled") else None
+        # LumenStage (режим lumen): приёмник OSC создаётся командой lumen; свои «часы», подтянутые к видео
+        self.lumen = None
+        self.ls_base, self.ls_t0, self.ls_rate = None, None, 1.0
+        self.ls_jumps, self.ls_state, self.ls_link = None, None, None
+        self.ls_playing, self.ls_diff, self.ls_nudge = False, 0.0, 0.0
+        self.ls_watch, self.ls_watch_t = False, 0.0
+        self.last_scene = {}
         os.makedirs(os.path.join(DIR, "logs"), exist_ok=True)
         self.log = open(os.path.join(DIR, "logs", _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S.log")), "a",
                         encoding="utf-8")
@@ -1439,6 +1452,8 @@ class Runner:
             t = c["time"] + (time.monotonic() - self.man_start)
             nxt = self.show.timed[self.man_index + 1]["time"] - 0.01 if self.man_index + 1 < len(self.show.timed) else t
             return min(t, nxt)
+        if self.mode == "lumen":
+            return self._lumen_t()
         if self.mtc is None:
             self.status = "нет таймкода (midi.enabled: false) — clock или man"
             return None
@@ -1456,6 +1471,106 @@ class Runner:
             self.say(f"↷ прыжок таймкода {fmt(self.last_t)} → {fmt(t)}")
         self.status = "TC" if running else "TC (перемотка в стопе)"
         return t
+
+    # --- LumenStage -----------------------------------------------------------
+    def _ls_local(self):
+        if self.ls_base is None:
+            return None
+        if self.ls_t0 is None:
+            return self.ls_base
+        return self.ls_base + (time.monotonic() - self.ls_t0) * self.ls_rate
+
+    def _ls_offset(self, name):
+        cfg = self.show.map.get("lumenstage") or {}
+        vids = cfg.get("videos") or {}
+        return float(vids.get(name, cfg.get("offset", 0.0))) + self.ls_nudge
+
+    def _lumen_t(self):
+        """Время спектакля из LumenStage. None/последнее время — свет держится (stop, нет связи)."""
+        cfg = self.show.map.get("lumenstage") or {}
+        lost, jump = float(cfg.get("lost_after", 1.0)), float(cfg.get("jump", 0.5))
+        fade = float(cfg.get("jump_fade", 0.5))
+        m = self.lumen.snapshot() if self.lumen else None
+        if m is None:
+            self.status = f"LumenStage: ждём сообщений на порт {cfg.get('port', 7778)} — свет держится"
+            self.ls_playing = False
+            return self.last_t
+        link = m["age"] < lost
+        if link != self.ls_link:
+            if self.ls_link is not None or not link:
+                self.say("LumenStage: связь есть" if link else
+                         f"LumenStage: НЕТ СВЯЗИ ({m['age']:.1f} с без сообщений) — свет держится")
+            self.ls_link = link
+        if not link:
+            self.status = "LumenStage: НЕТ СВЯЗИ — свет держится"
+            self.ls_playing = False
+            return self.last_t
+        st = m["state"]
+        if st != self.ls_state:
+            self.ls_state = st
+            self._log(f"LumenStage: {st} {fmt(m['pos'])} «{m['name']}»")
+            if st != "playing" or not self.ls_playing:
+                self.say({"playing": "LumenStage: ▶ PLAY", "paused": "LumenStage: ⏸ ПАУЗА — свет держится",
+                          "stopped": "LumenStage: ■ STOP — текущий свет держится"}[st]
+                         + f"  ({fmt(m['pos'])}" + (f", «{m['name']}»" if m["name"] else "") + ")")
+        jumped = self.ls_jumps is not None and m["jumps"] != self.ls_jumps
+        self.ls_jumps = m["jumps"]
+        if st == "stopped":
+            self.status = "LumenStage: STOP — текущий свет держится"
+            self.ls_playing = False
+            self.ls_t0 = None
+            return self.last_t
+        target = m["pos_now"] + self._ls_offset(m["name"])
+        local = self._ls_local()
+        if local is not None and (jumped or abs(target - local) > jump):
+            if abs(target - local) > jump:
+                self.smooth(fade)
+                self.say(f"↷ LumenStage: перемотка {fmt(local)} → {fmt(target)}")
+            local = None
+        if st == "paused":
+            if local is not None and abs(target - local) > 0.001:
+                self.smooth(min(fade, 0.3))
+            self.ls_base, self.ls_t0, self.ls_diff = target, None, 0.0
+            self.ls_playing = False
+            self.status = "LumenStage: ПАУЗА"
+            return target
+        # playing: свои часы идут со скоростью видео и мягко подтягиваются к нему (без дрожания)
+        self.ls_rate = m["speed"] if m["speed"] > 0 else 1.0
+        now = time.monotonic()
+        if local is None:
+            self.ls_base, self.ls_t0, self.ls_diff = target, now, 0.0
+        else:
+            self.ls_diff = target - local
+            self.ls_base, self.ls_t0 = local + self.ls_diff * 0.1, now
+        self.ls_playing = True
+        if self.overlay_cue and self.overlay_cue[0]["id"] == "PRE":
+            self.overlay_cue = None           # спектакль пошёл — предпоказ снимается
+            self.smooth(1.0)
+        self.status = "LumenStage: PLAY"
+        return self._ls_local()
+
+    def lumen_status(self) -> str:
+        if self.lumen is None:
+            return "LumenStage: выкл (команда lumen)"
+        if not self.lumen.ok:
+            return f"LumenStage: ОШИБКА {self.lumen.error}"
+        m = self.lumen.snapshot()
+        cfg = self.show.map.get("lumenstage") or {}
+        if m is None:
+            return f"LumenStage: порт {cfg.get('port', 7778)}, сообщений нет"
+        link = f"связь ок ({m['age'] * 1000:.0f} мс)" if m["age"] < float(cfg.get("lost_after", 1.0)) \
+            else f"НЕТ СВЯЗИ ({m['age']:.1f} с)"
+        lit = ", ".join(f"{k} {int(round(v.get('dimmer', 0) * 100))}" for k, v in sorted(self.last_scene.items())
+                        if v.get("dimmer", 0) > 0.01 and k != "fog")
+        i = self.show.cue_index(self.last_t) if self.last_t is not None else -1
+        dur = f" / {fmt(m['dur'])}" if m["dur"] > 0 else ""
+        return (f"LumenStage: {link} | {m['state']}" + (f" «{m['name']}»" if m["name"] else "")
+                + f" | видео {fmt(m['pos_now'])}{dur} | свет {fmt(self.last_t)}"
+                + (f" | расхождение {self.ls_diff * 1000:+.0f} мс" if self.mode == "lumen" and self.ls_playing else "")
+                + (f" | сдвиг {self.ls_nudge:+.2f} с" if self.ls_nudge else "")
+                + (f" | {self.show.timed[i]['id']}" if i >= 0 else "")
+                + (f" | горит: {lit}" if lit else " | всё погашено")
+                + ("" if self.mode == "lumen" else f"  [режим {self.mode}: свет НЕ за видео]"))
 
     # --- кадр ----------------------------------------------------------------
     def frame(self):
@@ -1492,6 +1607,7 @@ class Runner:
                                 time.monotonic(),
                                 0.0 if self.blackout else self.master)
             self._fog(scene)
+            self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
 
     def _fog(self, scene):
@@ -1502,8 +1618,8 @@ class Runner:
             return
         on = time.monotonic() < self.fog_until
         t = self.last_t
-        if (not on and t is not None and self.mode == "clock" and self.clock_t0 is not None
-                and not self.hold and not self.alarm):
+        running = (self.mode == "clock" and self.clock_t0 is not None) or (self.mode == "lumen" and self.ls_playing)
+        if not on and t is not None and running and not self.hold and not self.alarm:
             on = any(a <= t < b for a, b, _ in self.show.fog_spans)
         if on:
             scene[fx] = {"dimmer": 1.0, "raw": {"fog": int(cfg.get("value", 255))}}
@@ -1543,6 +1659,12 @@ class Runner:
             except Exception as e:  # никогда не гасим сцену из-за ошибки
                 self.hold = True
                 self.say(f"!!! ОШИБКА: {e!r} → HOLD, свет держится. Команда h — отпустить.")
+            if self.ls_watch and t0 - self.ls_watch_t >= 1.0:
+                self.ls_watch_t = t0
+                try:
+                    print(self.lumen_status(), flush=True)
+                except Exception:
+                    pass
             time.sleep(max(0.0, 1 / 30 - (time.monotonic() - t0)))
 
     # --- команды -------------------------------------------------------------
@@ -1600,6 +1722,9 @@ class Runner:
             else:
                 self.clock_set(self.clock_now(), run=False)
                 self.say(f"часы на паузе на {fmt(self.clock_now())} — свет держится")
+        elif self.mode == "lumen" and low[:1] in "+-" and low[1:].replace(".", "", 1).isdigit():
+            self.ls_nudge += float(low)
+            self.say(f"LumenStage: свет сдвинут на {self.ls_nudge:+.2f} с относительно видео (lumen 0 — сброс)")
         elif low[:1] in "+-" and low[1:].replace(".", "", 1).isdigit():
             self.clock_set(self.clock_now() + float(low))
             self.say(f"часы {low} с → {fmt(self.clock_now())}")
@@ -1630,6 +1755,27 @@ class Runner:
                 self.mode, self.overlay_cue = "tc", None
             self.say("режим TC: свет за Logic" + ("" if self.mtc and self.mtc.port_name else
                                                  "  (!) таймкод выключен/недоступен (midi.enabled в rig_map.yaml)"))
+        elif low == "lumen" or low == "lumen 0":
+            if low == "lumen 0":
+                self.ls_nudge = 0.0
+            if self.lumen is None or not self.lumen.ok:
+                cfg = sh.map.get("lumenstage") or {}
+                self.lumen = LumenClock(int(cfg.get("port", 7778)), str(cfg.get("host", "0.0.0.0")))
+                if not self.lumen.ok:
+                    self.say(f"LumenStage: {self.lumen.error}. Режим не включён, свет как был ({self.mode}).")
+                    self.lumen = None
+                    return
+                self.say(f"LumenStage: слушаю OSC на {self.lumen.host}:{self.lumen.port} ({'/lumenstage/video'})")
+            with self.lock:
+                if self.mode != "lumen":
+                    self.smooth(1.0)
+                    self.ls_base, self.ls_t0, self.ls_jumps, self.ls_state, self.ls_link = None, None, None, None, None
+                    self.ls_playing = False
+                self.mode, self.overlay_cue = "lumen", None
+            self.say("режим LUMEN: свет идёт за видео LumenStage (clock — назад к своим часам; lw — строка состояния)")
+        elif low == "lw":
+            self.ls_watch = not self.ls_watch
+            self.say("строка LumenStage раз в секунду ВКЛ (lw — выкл)" if self.ls_watch else "строка LumenStage ВЫКЛ")
         elif low == "man":
             with self.lock:
                 i = sh.cue_index(self.last_t) if self.last_t is not None else -1
@@ -1712,6 +1858,8 @@ class Runner:
         print(f"[{self.status}] t={fmt(t)}  сейчас {self.show.timed[i]['id'] if i >= 0 else '—'}"
               f"  след. {nxt['id'] + ' через %.1f с' % (nxt['time'] - t) if nxt and t is not None else '—'}"
               f"  master {int(self.master * 100)}%  MTC: {(self.mtc.port_name or self.mtc.error) if self.mtc else 'выкл'}")
+        if self.lumen is not None or self.mode == "lumen":
+            print("   " + self.lumen_status())
         if full and self.last_state:
             for g, v in sorted(self.last_state.items()):
                 if not g.startswith("_") and v[0] > 0.005:
@@ -1865,6 +2013,8 @@ def main(engine):
         th.join(timeout=1)
         if r.mtc:
             r.mtc.close()
+        if r.lumen:
+            r.lumen.close()
 
 
 # ============================ БЕЗ СВЕТА: check / sheet / at ===================
