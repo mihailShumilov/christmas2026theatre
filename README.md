@@ -29,7 +29,7 @@ light/
   dmx/                   программа света: код, приборы, шоу, карточка сигналов, инструкция оператора
 sound/                   описание музыки, SFX и озвучки (ElevenLabs → Logic)
 video/                   видео для проектора
-  *.md                   описания: окна (сц. 2 и 9), творение (сц. 3), сцена 8
+  *.md                   описания: Харків (сц. 2, реплика 46), окна (сц. 2 и 9), творение (сц. 3), сцена 8
   clips/                 22 ролика 1920×1080 без звука: okno_01…08 (сц. 2), s9_okno_1…8 (сц. 9), scena3_*, scena8_1…4
   previews/              превью с голосами для проверки: scena3_*, scena8_*, scena9_vse_okna
 timing/                  данные таймлайна (снимок с Mac, ~/Downloads/theatre-voice/)
@@ -37,6 +37,7 @@ timing/                  данные таймлайна (снимок с Mac, ~
   fx.json                музыка S01–S17 и переходы T1_2…T9_10 с привязками
   fx2.json               46 сигналов спецэффектов и 13 сабвуфера
   cast.json, voices.json голоса и настройки озвучки по ролям
+  retime-2026-12-21.md   пересчёт света и видео после правок 21.12: сдвиги по репликам, новые старты клипов, сигналы Q было/стало
 tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub, relayout_r10, nina_tempo…)
 audio/
   lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position)
@@ -66,7 +67,8 @@ org/                     организация: подарки детям, гр
 | lighting-cues.draft.yaml | light/cues.draft.yaml |
 | lighting-video-pulses.yaml | light/video-pulses.yaml |
 | sound-design.md, voice-pipeline.md | sound/… |
-| windows-video.md, creation-video.md, scene8-video.md | video/… |
+| kharkiv-video.md, windows-video.md, creation-video.md, scene8-video.md | video/… |
+| retime-2026-12-21.md | timing/retime-2026-12-21.md |
 | gifts-candy-set.md | org/gifts-candy-set.md |
 | concept*.md | concepts/… |
 
