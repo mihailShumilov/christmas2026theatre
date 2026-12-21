@@ -521,6 +521,13 @@ class Show:
         self._spot_plan()
         self.narr_lines = [(ln["start"], ln["end"]) for n, ln in sorted(self.lines.items())
                            if ln["speaker"] == self.map["narr_follow"]["speaker"]]
+        # моменты, когда сигнал выключает следование (и его фейд) — для мягкого ухода из narr_dim
+        self._follow_off, prev = [], False
+        for ft, on in self.follow_ev:
+            if prev and not on:
+                fade = next((float(c.get("fade") or 0) for c in self.timed if abs(c["time"] - ft) < 1e-6), 0.0)
+                self._follow_off.append((ft, max(fade, 0.5)))
+            prev = on
 
     def _spot_plan(self):
         """Голова в зал (SPOT): когда горит и где стоит. Переезд — только в темноте, сразу после того,
@@ -694,6 +701,24 @@ class Show:
         return lvl, col
 
     # --- состояние в момент t --------------------------------------------------
+    def _nd_k(self, t: float, since: float = -1e9) -> float:
+        """Множитель narr_dim в момент t (1 — без приглушения), без учёта следования и skip.
+        since — когда включилось следование: реплики, начавшиеся раньше, не приглушают (21.12, Q15)."""
+        nd, nf = self.map.get("narr_dim"), self.map["narr_follow"]
+        boost = 0.0
+        for a, b in self.narr_lines:
+            a0, b1 = a - nf["before"], b + nf["after"]
+            if a0 - nd["up"] < since:
+                continue
+            if a0 - nd["up"] <= t <= b1 + nd["down"]:
+                if t < a0:
+                    boost = max(boost, scurve((t - a0 + nd["up"]) / nd["up"]))
+                elif t <= b1:
+                    boost = 1.0
+                else:
+                    boost = max(boost, 1 - scurve((t - b1) / nd["down"]))
+        return 1 - (1 - float(nd["level"])) * boost
+
     def state(self, t: float) -> dict:
         """Логическое состояние {группа: (уровень 0..1, цвет)} + луч. Функция только от времени."""
         st = {}
@@ -715,9 +740,11 @@ class Show:
                 base, col = st.get(g, (0.0, self.palettes[self.map["spot_head"]["color"]]))
                 st[g] = (max(base, d["bump"] * env), col)
         # авто-следование за Оповідачем
-        follow = False
+        follow, follow_on = False, -1e9
         for ft, on in self.follow_ev:
             if ft <= t:
+                if on and not follow:
+                    follow_on = ft
                 follow = on
         if follow and "NARR" in st:
             nf = self.map["narr_follow"]
@@ -735,23 +762,29 @@ class Show:
         # 20.12 (Michael): пока говорит Оповідач — сцена темнеет, остаётся луч на нём (rig_map narr_dim)
         nd = self.map.get("narr_dim")
         if follow and nd and not any(a <= t < b for a, b in self._nd_skip):
-            nf = self.map["narr_follow"]
-            boost = 0.0
-            for a, b in self.narr_lines:
-                a0, b1 = a - nf["before"], b + nf["after"]
-                if a0 - nd["up"] <= t <= b1 + nd["down"]:
-                    if t < a0:
-                        boost = max(boost, scurve((t - a0 + nd["up"]) / nd["up"]))
-                    elif t <= b1:
-                        boost = 1.0
-                    else:
-                        boost = max(boost, 1 - scurve((t - b1) / nd["down"]))
-            if boost > 0:
-                k = 1 - (1 - float(nd["level"])) * boost
+            k = self._nd_k(t, follow_on)
+            if k < 1:
                 for g in nd["groups"]:
                     if g in st:
                         st[g] = (st[g][0] * k, st[g][1])
                 st["_narr_dim"] = k
+        elif nd and not follow:
+            # 21.12 (Michael): сигнал выключает следование, пока сцена приглушена под Оповідача, —
+            # уход начинается с приглушённого уровня, а не «отскоком» к полному (Q13, Q16, Q27, Q54.5).
+            off = next(((ft, c) for ft, c in self._follow_off if ft <= t <= ft + c), None)
+            if off and not any(a <= off[0] - 1e-3 < b for a, b in self._nd_skip):
+                t_off, fade = off
+                t_on = max((ft for ft, on in self.follow_ev if on and ft < t_off), default=-1e9)
+                k0 = self._nd_k(t_off - 1e-3, t_on)
+                if k0 < 1:
+                    s = scurve((t - t_off) / fade) if fade > 0 else 1.0
+                    for g in nd["groups"]:
+                        if g in st and g in self.prepared:
+                            lst = self.prepared[g]
+                            i = bisect.bisect_right([e["t"] for e in lst], t_off - 1e-3) - 1
+                            l0 = self._eval_ev(lst[i], t_off - 1e-3)[0] if i >= 0 else 0.0
+                            st[g] = (max(0.0, st[g][0] - l0 * (1 - k0) * (1 - s)), st[g][1])
+                    st["_narr_dim"] = k0 + (1 - k0) * s
         i = bisect.bisect_right(self.beam_pos_times, t) - 1
         st["_beam_pos"] = self.beam_pos[i][1] if i >= 0 else "SOURCE"
         cols = [p[2] for p in self.beam_pos[:i + 1] if p[2]]
