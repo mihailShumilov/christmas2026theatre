@@ -1,6 +1,8 @@
 import csv,os,glob,subprocess,sys
 S={int(r['n']):float(r['start']) for r in csv.DictReader(open('timeline.csv'))}
 SRC={129:'roles2/Ангели разом/129.wav'}
+import json as _j
+SRC.update({int(n):f'roles2/Ніна/{int(n):03d}.wav' for n in _j.load(open('tools/nina_tempo_plan.json'))})  # 21.12 Ніна повільніше
 done=0
 for p in sorted(glob.glob('stems/lines/*/*.wav')):
     n=int(os.path.basename(p)[:3]); tr=round((3600+S[n]-0.05)*48000)

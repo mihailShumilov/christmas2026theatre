@@ -244,7 +244,7 @@
    "id": "27_donkey_road",
    "t": {
     "before": 100,
-    "off": -3.05
+    "off": -5.175
    },
    "len": 14,
    "lufs": -32,
@@ -255,7 +255,7 @@
    "id": "28_knock_1",
    "t": {
     "before": 100,
-    "off": -1.35
+    "off": -3.5
    },
    "len": 2,
    "lufs": -26,
@@ -265,7 +265,7 @@
    "id": "29_knock_2",
    "t": {
     "before": 103,
-    "off": -1.6
+    "off": -3.5
    },
    "len": 2,
    "lufs": -28,
@@ -275,7 +275,7 @@
    "id": "30_knock_last",
    "t": {
     "before": 105,
-    "off": -1.51
+    "off": -5.0
    },
    "len": 4,
    "lufs": -26,
@@ -470,10 +470,23 @@
     "after": 134,
     "off": 0.3
    },
-   "len": 14.6,
+   "len": 20.6,
    "lufs": -29,
    "loop": false,
-   "prompt": "Several shepherds hurrying along a dirt road at night, quick footsteps on gravel and dry grass, sandals, some short running, slowly moving away, no voices"
+   "prompt": "Several shepherds hurrying along a dirt road at night, quick footsteps on gravel and dry grass, sandals, some short running, slowly moving away, no voices",
+   "note": "21.12: дорога пастухів +6 с, перегенеровано під 20,6 с"
+  },
+  {
+   "id": "55_magi_steps",
+   "t": {
+    "after": 154,
+    "off": 0.3
+   },
+   "len": 6.8,
+   "lufs": -30,
+   "loop": false,
+   "prompt": "Three men walking slowly and solemnly along a dirt road at night, steady unhurried footsteps, sandals on gravel and sand, long robes rustling, no voices, no animals, no music",
+   "note": "21.12: дорога мудреців +5 с, кроки за правкою режисера"
   }
  ],
  "bases": [

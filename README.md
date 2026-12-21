@@ -35,9 +35,9 @@ video/                   видео для проектора
 timing/                  данные таймлайна (снимок с Mac, ~/Downloads/theatre-voice/)
   timeline.csv           реплики: n, scene, speaker, remark, start, slot, text
   fx.json                музыка S01–S17 и переходы T1_2…T9_10 с привязками
-  fx2.json               53 сигнала спецэффектов и сабвуфер
+  fx2.json               46 сигналов спецэффектов и 13 сабвуфера
   cast.json, voices.json голоса и настройки озвучки по ролям
-tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub…)
+tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub, relayout_r10, nina_tempo…)
 audio/
   lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position)
   scenes/                маркеры «СЦЕНА 1…10»
