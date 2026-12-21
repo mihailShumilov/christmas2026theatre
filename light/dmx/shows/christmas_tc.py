@@ -41,6 +41,9 @@
                  stop или нет связи — текущий свет держится. Вернуться к своим часам: clock
     +0.1 / -0.1  в режиме lumen — подвинуть свет относительно видео (подстройка на слух), lumen 0 — сброс
     lw           строка состояния LumenStage раз в секунду выкл/вкл (связь, состояние, время, расхождение, что горит)
+  Наводка/проверка поверх шоу:
+    full cob3    прибор (или группа: cobs, fpars, pars, bars, heads) на 100 % белым поверх шоу; ещё раз full cob3 — как было;
+                 full — список; full off — снять все. Головы остаются там, куда смотрят. BLACKOUT гасит и их.
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
@@ -1395,6 +1398,7 @@ class Runner:
         self.ls_playing, self.ls_diff, self.ls_nudge = False, 0.0, 0.0
         self.ls_watch, self.ls_watch_t = False, 0.0
         self.last_scene = {}
+        self.full = []            # приборы на 100 % поверх шоу (команда full)
         os.makedirs(os.path.join(DIR, "logs"), exist_ok=True)
         self.log = open(os.path.join(DIR, "logs", _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S.log")), "a",
                         encoding="utf-8")
@@ -1607,6 +1611,13 @@ class Runner:
                                 time.monotonic(),
                                 0.0 if self.blackout else self.master)
             self._fog(scene)
+            if self.full and not self.blackout:
+                for name in self.full:          # 21.12 (Michael): full — прибор на максимум поверх шоу
+                    d = dict(scene.get(name) or {})
+                    d.update(dimmer=1.0, color={"red": 1.0, "green": 1.0, "blue": 1.0, "white": 1.0, "amber": 1.0})
+                    if name in self.show.map.get("heads_open", ("spot", "k200")):
+                        d.update(color_wheel=0, gobo=0)
+                    scene[name] = d
             self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
 
@@ -1773,6 +1784,28 @@ class Runner:
                     self.ls_playing = False
                 self.mode, self.overlay_cue = "lumen", None
             self.say("режим LUMEN: свет идёт за видео LumenStage (clock — назад к своим часам; lw — строка состояния)")
+        elif low == "full" or low.startswith("full "):
+            arg = c[4:].strip()
+            if not arg:
+                self.say("full: " + (", ".join(self.full) if self.full else "ничего") + "  (full cob3 — вкл/выкл, full off — снять все)")
+            elif arg.lower() == "off":
+                with self.lock:
+                    self.full = []
+                self.say("full: все приборы вернулись к шоу")
+            else:
+                try:
+                    names = [f.name for f in self.engine.rig.resolve(arg)]
+                except KeyError:
+                    self.say(f"нет прибора/группы '{arg}'. Приборы: {', '.join(sorted(self.engine.rig.fixtures))}")
+                    return
+                names = [n for n in names if n != (sh.map.get("fog") or {}).get("fixture", "fog")]
+                with self.lock:
+                    if all(n in self.full for n in names):
+                        self.full = [n for n in self.full if n not in names]
+                        self.say(f"full {arg}: выкл — {', '.join(names)} снова по шоу")
+                    else:
+                        self.full += [n for n in names if n not in self.full]
+                        self.say(f"full {arg}: {', '.join(names)} на 100 % поверх шоу (ещё раз full {arg} — выкл)")
         elif low == "lw":
             self.ls_watch = not self.ls_watch
             self.say("строка LumenStage раз в секунду ВКЛ (lw — выкл)" if self.ls_watch else "строка LumenStage ВЫКЛ")
@@ -1860,6 +1893,8 @@ class Runner:
               f"  master {int(self.master * 100)}%  MTC: {(self.mtc.port_name or self.mtc.error) if self.mtc else 'выкл'}")
         if self.lumen is not None or self.mode == "lumen":
             print("   " + self.lumen_status())
+        if self.full:
+            print("   full (100 % поверх шоу): " + ", ".join(self.full))
         if full and self.last_state:
             for g, v in sorted(self.last_state.items()):
                 if not g.startswith("_") and v[0] > 0.005:
