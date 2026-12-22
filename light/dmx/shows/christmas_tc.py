@@ -47,7 +47,8 @@
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
-    welcome      ВСТРЕЧА: переливы, пока зал заполняется; сама уходит в начало по start / play в LumenStage (welcome off)
+    welcome      ВСТРЕЧА: свет и лучи по залу, пока зал заполняется; сама уходит в начало по start / play в LumenStage
+                 (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
     bo           BLACKOUT (ещё раз — вернуть)
     m 80         grand master 80 %
@@ -1388,6 +1389,8 @@ class Runner:
         self.welcome_t0 = None    # 22.12 (Michael): режим «встреча» — пока зал заполняется (mono-время включения)
         self.welcome_out = None   # (mono начала, последняя картинка встречи, длительность) — мягкий уход в шоу
         self.welcome_last = None
+        self.welcome_gain, self.welcome_speed = 1.0, 1.0   # «welcome 80» — яркость %, «welcome x1.5» — скорость
+        self._wl_paths, self._wl_pan = {}, {}
         self._fog_on_mono = 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
@@ -1685,22 +1688,121 @@ class Runner:
             ph = j / max(1, len(pars) - 1) * float(b.get("spread", 0.5))
             wv = 0.5 + 0.5 * math.sin(2 * math.pi * (x / per - ph))
             scene[f] = {"dimmer": (lo + (hi - lo) * wv) * k * master, "color": cyc(x / step + 0.5 + j * 0.35)}
-        # головы: звёзды плывут по сцене — небольшие круги-«восьмёрки» вокруг home (центр сцены), в зал не светят
+        # фронт: заливает пустую сцену цветом (смещён по фазе от стены)
+        fr = cfg.get("front", {})
+        for j, f in enumerate(fr.get("fixtures", [])):
+            if f in scene:
+                br = 1 + float(fr.get("breathe", 0.1)) * math.sin(2 * math.pi * (x / 9.0 + j / 4))
+                scene[f] = {"dimmer": float(fr.get("level", 0.5)) * br * k * master,
+                            "color": cyc(x / step + 1.0 + j * 0.25)}
+        # головы (Michael 22.12: «чтобы достаточно активно по залу лучи бегали»): луч всё время в движении
         homes = getattr(sh, "homes", {})
+        xs = x * self.welcome_speed
         for f, h in (cfg.get("heads") or {}).items():
             if f not in scene or not homes.get(f):
                 continue
-            p0, t0 = homes[f]
-            ph = float(h.get("phase", 0))
             d = dict(scene[f])
-            d.update({k2: v for k2, v in h.items() if k2 not in ("level", "pan_amp", "tilt_amp", "period", "phase")})
+            d.update({k2: v for k2, v in h.items() if k2 in ("gobo", "prism", "iris", "zoom", "focus", "color_wheel")})
             d["dimmer"] = float(h.get("level", 0.4)) * k * master
-            per = float(h.get("period", 40.0))
-            d["pan"] = p0 + float(h.get("pan_amp", 12)) * math.sin(2 * math.pi * (x / per + ph))
-            d["tilt"] = t0 + float(h.get("tilt_amp", 5)) * math.sin(4 * math.pi * (x / per + ph))
+            wheel = h.get("wheel_cycle")
+            if wheel:
+                d["color_wheel"] = int(wheel[int(xs / float(h.get("wheel_step", 6))) % len(wheel)])
+            pan, tilt = self._wl_aim(f, h, homes[f], xs)
+            d["pan"], d["tilt"] = pan, tilt
             scene[f] = d
+        for f in scene:
+            if "dimmer" in scene[f]:
+                scene[f]["dimmer"] = min(1.0, scene[f]["dimmer"] * self.welcome_gain)
         self.welcome_last = scene
         return scene
+
+    # направление головы: pan/tilt (tilt от «вниз») ↔ вектор; так переезд между точками идёт по дуге, без разворотов
+    @staticmethod
+    def _wl_vec(pan, tilt):
+        p, t = math.radians(pan), math.radians(tilt)
+        return (math.sin(t) * math.cos(p), math.sin(t) * math.sin(p), math.cos(t))
+
+    def _wl_aim(self, f, h, home, xs):
+        mode = h.get("mode", "orbit")
+        ph = float(h.get("phase", 0))
+        if mode == "hall":
+            # луч бегает по залу через наведённые точки людей (positions.yaml → spot, P_*), туда-обратно, не стоит на них
+            path = self._wl_paths.get(f)
+            if path is None:
+                pts = {tuple(v[:2]) for kk, v in (self.show.pos.get(h.get("section", "spot")) or {}).items()
+                       if kk.startswith(h.get("points", "P_")) and v}
+                # почти отвесные точки (под фермой) пропускаем: у надира pan крутится слишком быстро;
+                # порядок — по азимуту, начиная от стороны, противоположной сцене (home), то есть через зал
+                hv = self._wl_vec(*home)
+                haz = math.atan2(hv[1], hv[0])
+                vecs = [self._wl_vec(*pt) for pt in pts]
+                vecs = [v for v in vecs if math.degrees(math.acos(max(-1, min(1, v[2])))) >= float(h.get("min_tilt", 15))]
+                vecs.sort(key=lambda v: (math.atan2(v[1], v[0]) - haz) % (2 * math.pi))
+                cum = [0.0]
+                for a, b in zip(vecs, vecs[1:]):
+                    cum.append(cum[-1] + math.degrees(math.acos(max(-1, min(1, sum(i * j for i, j in zip(a, b)))))))
+                # один способ записи (pan + сдвиг, ±tilt) на весь путь — тот, что целиком влезает в pan ±270
+                azs, prev = [], None
+                for a, b in zip(vecs, vecs[1:]):
+                    for u in range(11):
+                        v = [p_ + (q_ - p_) * u / 10 for p_, q_ in zip(a, b)]
+                        az = math.degrees(math.atan2(v[1], v[0]))
+                        if prev is not None:
+                            az += 360 * round((prev - az) / 360)
+                        azs.append(az)
+                        prev = az
+                marg = float(h.get("wobble", 4)) + 2
+                opts = [(o + n * 360, sg) for o, sg in ((0, 1), (180, -1)) for n in (-2, -1, 0, 1, 2)
+                        if all(abs(a_ + o + n * 360) <= 270 - marg for a_ in azs)] if azs else []
+                o_s = min(opts, key=lambda c: abs(azs[0] + c[0] - home[0]) + abs(c[1] * 60 - home[1])) if opts else (0, 1)
+                path = [vecs, cum, o_s, azs[0] if azs else 0.0]
+                self._wl_paths[f] = path
+                self._wl_pan[f] = path[3]
+            vecs, cum, (off, sg), _az0 = path
+            if len(vecs) >= 2 and cum[-1] > 1:
+                L = cum[-1]
+                sp = (xs * float(h.get("speed", 25)) + ph * L) % (2 * L)
+                sp = sp if sp <= L else 2 * L - sp
+                i = max(0, min(len(vecs) - 2, bisect.bisect_right(cum, sp) - 1))
+                seg = cum[i + 1] - cum[i]
+                u = (sp - cum[i]) / seg if seg > 0 else 0.0
+                a, b = vecs[i], vecs[i + 1]
+                om = math.radians(seg)
+                if om > 1e-4:
+                    wa, wb = math.sin((1 - u) * om) / math.sin(om), math.sin(u * om) / math.sin(om)
+                else:
+                    wa, wb = 1 - u, u
+                v = [wa * p + wb * q for p, q in zip(a, b)]
+                tilt = math.degrees(math.acos(max(-1, min(1, v[2] / (math.sqrt(sum(c * c for c in v)) or 1)))))
+                az = math.degrees(math.atan2(v[1], v[0]))
+                az += 360 * round((self._wl_pan[f] - az) / 360)       # без скачков: рядом с прошлым кадром
+                self._wl_pan[f] = az
+                wob = float(h.get("wobble", 4))
+                return (az + off + wob * math.sin(2 * math.pi * xs / 3.1),
+                        sg * (tilt + wob * 0.6 * math.sin(2 * math.pi * xs / 2.3)))
+            else:
+                mode, pan, tilt = "mirror", None, None
+        if mode == "mirror":
+            # нет точек в зале: зал — напротив сцены, то есть home, развёрнутый на 180° по pan
+            per = float(h.get("period", 10))
+            pan = home[0] + 180 + float(h.get("pan_amp", 35)) * math.sin(2 * math.pi * (xs / per + ph))
+            tilt = float(h.get("tilt", home[1] - 12)) + float(h.get("tilt_amp", 12)) * math.sin(2 * math.pi * (xs / (per * 0.63) + ph))
+        elif mode == "orbit":
+            per = float(h.get("period", 40.0))
+            return (home[0] + float(h.get("pan_amp", 12)) * math.sin(2 * math.pi * (xs / per + ph)),
+                    home[1] + float(h.get("tilt_amp", 5)) * math.sin(4 * math.pi * (xs / per + ph)))
+        # «живой» луч: поверх пути небольшая восьмёрка, чтобы и на поворотах не замирал
+        wob = float(h.get("wobble", 4))
+        pan += wob * math.sin(2 * math.pi * xs / 3.1)
+        tilt += wob * 0.6 * math.sin(2 * math.pi * xs / 2.3)
+        # одно и то же направление = (pan, tilt) = (pan ± 180, −tilt) = (pan ± 360, tilt). Берём вариант,
+        # ближайший к прошлому кадру (сначала — к home), в пределах pan ±270, tilt ±135: голова не крутится лишнего
+        ref = self._wl_pan.get(f, tuple(home))
+        cands = [(pan + n * 360, tilt) for n in (-2, -1, 0, 1, 2)] + [(pan + 180 + n * 360, -tilt) for n in (-2, -1, 0, 1, 2)]
+        cands = [c for c in cands if abs(c[0]) <= 270 and abs(c[1]) <= 135] or [(pan, tilt)]
+        pan, tilt = min(cands, key=lambda c: abs(c[0] - ref[0]) + abs(c[1] - ref[1]))
+        self._wl_pan[f] = (pan, tilt)
+        return pan, tilt
 
     def _welcome_mix(self, scene, now):
         """Мягкий уход из встречи в шоу: приборы плавно перетекают; головы сперва гаснут на месте,
@@ -1945,6 +2047,17 @@ class Runner:
                 if not self.hold:
                     self.smooth(2.0)
             self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low.startswith("welcome ") and low != "welcome off":
+            v = low.split()[1]
+            try:
+                if v.startswith("x"):
+                    self.welcome_speed = max(0.2, min(4.0, float(v[1:])))
+                    self.say(f"ВСТРЕЧА: скорость лучей ×{self.welcome_speed:g}")
+                else:
+                    self.welcome_gain = max(0.0, min(2.0, float(v) / 100))
+                    self.say(f"ВСТРЕЧА: яркость {int(self.welcome_gain * 100)} %")
+            except ValueError:
+                self.say("welcome 80 — яркость встречи 80 %;  welcome x1.5 — лучи в 1,5 раза быстрее")
         elif low in ("welcome", "welcome off", "встреча"):
             with self.lock:
                 if self.welcome_t0 is None and low != "welcome off":

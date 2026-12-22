@@ -230,20 +230,25 @@ fog:
     - [Q41, -8, 2.5, 180, 1]   # ≈25:48 перед ангелом над Йосипом (бегство)
 
 # 22.12 (Michael): режим ВСТРЕЧИ — пока зал заполняется и на сцене никого нет (команда welcome).
-# Стена и контровые PAR медленно переливаются рождественскими цветами, K200 и Mini Spot звёздами плывут
-# по сцене вокруг home (центр сцены). Фронт (в глаза входящим) выключен, без строба и дыма.
+# Вечер 22.12 (Michael): «надо много света и чтобы ещё достаточно активно по залу лучи бегали».
+# Фронт, стена и контровые PAR ярко переливаются рождественскими цветами; K200 бегает по залу через
+# наведённые точки людей (P_*), Mini Spot — по залу напротив сцены (home + 180° по pan). Луч не стоит.
 # По start (или play в LumenStage в режиме lumen) встреча за fade_out секунд уходит в начало постановки.
+# На месте: «welcome 80» — яркость 80 % от этих уровней, «welcome x1.5» — лучи в 1,5 раза быстрее.
 welcome:
   fade_in: 4
   fade_out: 3
-  colors: [DEEP_BLUE, GOLD, ROYAL, WARM]   # цикл цветов
-  color_step: 20                          # с на один цвет
-  wall: {fixtures: [bar1, bar2], level: 0.35, breathe: 0.15}
-  back: {fixtures: [par1, par2, par3, par4, par5, par6], min: 0.05, max: 0.28, period: 14, spread: 0.5}
+  colors: [DEEP_BLUE, GOLD, ROYAL, FESTIVE, WARM]   # цикл цветов
+  color_step: 10                          # с на один цвет
+  front: {fixtures: [fpar1, cob1, cob2, fpar2, fpar3, cob3, cob4, fpar4], level: 0.6, breathe: 0.15}
+  wall: {fixtures: [bar1, bar2], level: 0.8, breathe: 0.15}
+  back: {fixtures: [par1, par2, par3, par4, par5, par6], min: 0.2, max: 0.9, period: 6, spread: 0.8}
   heads:
-    k200: {level: 0.4, gobo: 180, prism: 210, color_wheel: 0, iris: 0, zoom: 128, focus: 128,
-           pan_amp: 14, tilt_amp: 5, period: 46}    # звезда (180) через призму, медленно по часовой
-    spot: {level: 0.35, gobo: 16, color_wheel: 0, pan_amp: 12, tilt_amp: 5, period: 38, phase: 0.5}  # гобо 16 — подобрать
+    # mode hall — через точки P_* из positions.yaml (spot); speed — град/с по пути; wobble — восьмёрка поверх
+    k200: {mode: hall, level: 0.85, speed: 30, wobble: 4, gobo: 180, prism: 0, iris: 0, zoom: 128, focus: 128,
+           wheel_cycle: [0, 30, 60, 90, 120], wheel_step: 5}
+    # mode mirror — точек в зале у Mini Spot нет: home + 180° по pan, качается ±pan_amp, tilt ± tilt_amp
+    spot: {mode: mirror, level: 0.85, period: 9, pan_amp: 35, tilt: 64, tilt_amp: 12, gobo: 16, color_wheel: 0, wobble: 2}
 
 # Michael 19.12: ангелы ДВУМЯ лучами крест-накрест — Mini Spot (BEAM, как в ТЗ) + K200 (голова SPOT).
 # add_state добавляет группы в сигналы, не трогая файл ТЗ (если группа в сигнале уже есть — не меняет).
