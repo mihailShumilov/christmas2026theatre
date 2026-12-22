@@ -229,6 +229,22 @@ fog:
     - [Q38, -8, 3, 180, 1]     # ≈23:37 перед звездой и мудрецами
     - [Q41, -8, 2.5, 180, 1]   # ≈25:48 перед ангелом над Йосипом (бегство)
 
+# 22.12 (Michael): режим ВСТРЕЧИ — пока зал заполняется и на сцене никого нет (команда welcome).
+# Стена и контровые PAR медленно переливаются рождественскими цветами, K200 и Mini Spot звёздами плывут
+# по сцене вокруг home (центр сцены). Фронт (в глаза входящим) выключен, без строба и дыма.
+# По start (или play в LumenStage в режиме lumen) встреча за fade_out секунд уходит в начало постановки.
+welcome:
+  fade_in: 4
+  fade_out: 3
+  colors: [DEEP_BLUE, GOLD, ROYAL, WARM]   # цикл цветов
+  color_step: 20                          # с на один цвет
+  wall: {fixtures: [bar1, bar2], level: 0.35, breathe: 0.15}
+  back: {fixtures: [par1, par2, par3, par4, par5, par6], min: 0.05, max: 0.28, period: 14, spread: 0.5}
+  heads:
+    k200: {level: 0.4, gobo: 180, prism: 210, color_wheel: 0, iris: 0, zoom: 128, focus: 128,
+           pan_amp: 14, tilt_amp: 5, period: 46}    # звезда (180) через призму, медленно по часовой
+    spot: {level: 0.35, gobo: 16, color_wheel: 0, pan_amp: 12, tilt_amp: 5, period: 38, phase: 0.5}  # гобо 16 — подобрать
+
 # Michael 19.12: ангелы ДВУМЯ лучами крест-накрест — Mini Spot (BEAM, как в ТЗ) + K200 (голова SPOT).
 # add_state добавляет группы в сигналы, не трогая файл ТЗ (если группа в сигнале уже есть — не меняет).
 add_state:

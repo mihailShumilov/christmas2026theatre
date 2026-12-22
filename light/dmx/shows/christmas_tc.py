@@ -47,6 +47,7 @@
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
+    welcome      ВСТРЕЧА: переливы, пока зал заполняется; сама уходит в начало по start / play в LumenStage (welcome off)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
     bo           BLACKOUT (ещё раз — вернуть)
     m 80         grand master 80 %
@@ -1384,6 +1385,9 @@ class Runner:
         self.fx_on = True
         self.fog_on, self.fog_until = True, 0.0
         self.fog_manual = None    # (уровень DMX, разгон с) для ручного «fog N [уровень]»
+        self.welcome_t0 = None    # 22.12 (Michael): режим «встреча» — пока зал заполняется (mono-время включения)
+        self.welcome_out = None   # (mono начала, последняя картинка встречи, длительность) — мягкий уход в шоу
+        self.welcome_last = None
         self._fog_on_mono = 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
@@ -1598,6 +1602,18 @@ class Runner:
                 self.status = "ТРЕВОГА"
             else:
                 t = self.current_t()
+                if self.welcome_t0 is not None:
+                    running = (self.mode == "clock" and self.clock_t0 is not None) or \
+                              (self.mode == "lumen" and self.ls_playing) or \
+                              (self.mode == "man" and self.man_index >= 0) or self.mode == "tc"
+                    if not running:
+                        self.status = "ВСТРЕЧА (зал заполняется)" + (" — " + self.status if self.mode == "lumen" else "")
+                        scene = self._welcome_scene(time.monotonic())
+                        self._fog(scene)
+                        self.last_scene = scene
+                        self.engine.apply(scene, fade=0, replace=True)
+                        return
+                    self._welcome_stop("спектакль пошёл — встреча мягко уходит в начало постановки")
                 if t is None:
                     return
                 st = self.show.state(t)
@@ -1617,6 +1633,8 @@ class Runner:
             scene = final_scene(self.show, st, self.last_t if (self.fx_on and not self.alarm) else None,
                                 time.monotonic(),
                                 0.0 if self.blackout else self.master)
+            if self.welcome_out is not None and not self.alarm:
+                scene = self._welcome_mix(scene, time.monotonic())
             self._fog(scene)
             if self.full and not self.blackout:
                 for name in self.full:          # 21.12 (Michael): full — прибор на максимум поверх шоу
@@ -1627,6 +1645,91 @@ class Runner:
                     scene[name] = d
             self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
+
+    # --- встреча (22.12) -----------------------------------------------------------
+    def _welcome_stop(self, why=""):
+        cfg = self.show.map.get("welcome") or {}
+        if self.welcome_t0 is not None and self.welcome_last is not None:
+            self.welcome_out = (time.monotonic(), self.welcome_last, float(cfg.get("fade_out", 3.0)))
+        self.welcome_t0 = None
+        if why:
+            self.say(f"ВСТРЕЧА выкл: {why}")
+
+    def _welcome_scene(self, now):
+        """Спокойные переливы, пока зал заполняется: стена и контровые PAR медленно меняют
+        рождественские цвета волной, K200 и Mini Spot звёздами медленно плывут по сцене.
+        Фронт (на входящих людей) выключен, без строба и дыма."""
+        sh, cfg = self.show, self.show.map.get("welcome") or {}
+        x = now - self.welcome_t0
+        k = min(1.0, x / max(0.1, float(cfg.get("fade_in", 4.0))))
+        master = 0.0 if self.blackout else self.master
+        pal = sh.palettes
+        cols = [pal[c] for c in cfg.get("colors", ["DEEP_BLUE", "GOLD", "ROYAL", "WARM"]) if c in pal] or [pal["WARM"]]
+        def mix(a, b, p):
+            return {c: a.get(c, 0) + (b.get(c, 0) - a.get(c, 0)) * p for c in set(a) | set(b)}
+        def cyc(pos):                       # плавный цикл по палитрам, pos — в «цветах»
+            i = int(math.floor(pos)) % len(cols)
+            return mix(cols[i], cols[(i + 1) % len(cols)], scurve(pos - math.floor(pos)))
+        scene = {f: dict(v, dimmer=0.0) for f, v in to_scene(sh, sh.state(-1)).items()}
+        step = float(cfg.get("color_step", 20.0))           # с на один цвет
+        # стена (бары): медленная смена цвета, бары в противофазе, лёгкое дыхание
+        w = cfg.get("wall", {})
+        for j, f in enumerate(w.get("fixtures", ["bar1", "bar2"])):
+            br = 1 + float(w.get("breathe", 0.15)) * math.sin(2 * math.pi * (x / 11.0 + j / 2))
+            scene[f] = {"dimmer": float(w.get("level", 0.35)) * br * k * master, "color": cyc(x / step + j * len(cols) / 2)}
+        # контровые PAR: волна слева направо и обратно, цвет смещён по приборам
+        b = cfg.get("back", {})
+        pars = b.get("fixtures", ["par1", "par2", "par3", "par4", "par5", "par6"])
+        per, lo, hi = float(b.get("period", 14.0)), float(b.get("min", 0.05)), float(b.get("max", 0.28))
+        for j, f in enumerate(pars):
+            ph = j / max(1, len(pars) - 1) * float(b.get("spread", 0.5))
+            wv = 0.5 + 0.5 * math.sin(2 * math.pi * (x / per - ph))
+            scene[f] = {"dimmer": (lo + (hi - lo) * wv) * k * master, "color": cyc(x / step + 0.5 + j * 0.35)}
+        # головы: звёзды плывут по сцене — небольшие круги-«восьмёрки» вокруг home (центр сцены), в зал не светят
+        homes = getattr(sh, "homes", {})
+        for f, h in (cfg.get("heads") or {}).items():
+            if f not in scene or not homes.get(f):
+                continue
+            p0, t0 = homes[f]
+            ph = float(h.get("phase", 0))
+            d = dict(scene[f])
+            d.update({k2: v for k2, v in h.items() if k2 not in ("level", "pan_amp", "tilt_amp", "period", "phase")})
+            d["dimmer"] = float(h.get("level", 0.4)) * k * master
+            per = float(h.get("period", 40.0))
+            d["pan"] = p0 + float(h.get("pan_amp", 12)) * math.sin(2 * math.pi * (x / per + ph))
+            d["tilt"] = t0 + float(h.get("tilt_amp", 5)) * math.sin(4 * math.pi * (x / per + ph))
+            scene[f] = d
+        self.welcome_last = scene
+        return scene
+
+    def _welcome_mix(self, scene, now):
+        """Мягкий уход из встречи в шоу: приборы плавно перетекают; головы сперва гаснут на месте,
+        потом загораются в своей точке (не ездят горящими)."""
+        t0, ws, ln = self.welcome_out
+        p = (now - t0) / ln if ln > 0 else 1.0
+        if p >= 1:
+            self.welcome_out = None
+            return scene
+        q = scurve(p)
+        heads = set((self.show.map.get("welcome") or {}).get("heads") or {})
+        out = dict(scene)
+        for f in set(ws) | set(scene):
+            a, b = ws.get(f), scene.get(f)
+            if a is None or b is None:
+                continue
+            if f in heads:
+                if p < 0.5:
+                    out[f] = dict(a, dimmer=a.get("dimmer", 0) * (1 - scurve(p * 2)))
+                else:
+                    out[f] = dict(b, dimmer=b.get("dimmer", 0) * scurve(p * 2 - 1))
+                continue
+            d = dict(b)
+            d["dimmer"] = a.get("dimmer", 0) + (b.get("dimmer", 0) - a.get("dimmer", 0)) * q
+            if "color" in a and "color" in b:
+                ca, cb = a["color"], b["color"]
+                d["color"] = {c: ca.get(c, 0) + (cb.get(c, 0) - ca.get(c, 0)) * q for c in set(ca) | set(cb)}
+            out[f] = d
+        return out
 
     def _fog(self, scene):
         """Дым: по расписанию — только пока часы идут; вручную (fog 3) — всегда, кроме BLACKOUT."""
@@ -1842,6 +1945,15 @@ class Runner:
                 if not self.hold:
                     self.smooth(2.0)
             self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low in ("welcome", "welcome off", "встреча"):
+            with self.lock:
+                if self.welcome_t0 is None and low != "welcome off":
+                    self.welcome_out = None
+                    self.welcome_t0 = time.monotonic()
+                    self.say("ВСТРЕЧА: спокойные переливы, пока зал заполняется. Уйдёт сама в начало постановки "
+                             "по start (или по play в LumenStage, если включён lumen). Выключить: welcome off")
+                else:
+                    self._welcome_stop("по команде (переход 3 с)")
         elif low in ("pre", "bows", "gifts"):
             cue = sh.manual[low.upper()]
             with self.lock:
