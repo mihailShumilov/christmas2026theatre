@@ -56,7 +56,7 @@
     s            уровни групп сейчас
     aim SOURCE   навести луч (позиции из positions.yaml), сохранить; aim P_IRYNA — голова в зал (когда будет)
                  aim STAR.7 — точка только для сцены 7 (без номера — общая для всех сцен)
-    fog          дым выкл/вкл;  fog 3 — дым вручную на 3 с (расписание — rig_map.yaml → fog)
+    fog          дым выкл/вкл;  fog 3 — дым вручную на 3 с; fog 5 100 — 5 с на уровне DMX 100 (расписание — rig_map.yaml → fog)
     calib        пройти ВСЕ точки по порядку спектакля (свет как в сцене, Enter — сохранить, b — назад, n — пропуск,
                  q — стоп); calib P_ — только люди в зале. У K200 ещё z/x зум, i/o ирис, f/g фокус
     list         список сигналов
@@ -142,15 +142,20 @@ class Show:
         self.cues = self._resolve()
         self.manual = {c["id"]: c for c in self.cues if c["time"] is None}
         self.timed = [c for c in self.cues if c["time"] is not None]
-        # дым: [сигнал, сдвиг, длительность] → (t0, t1, сигнал)
+        # дым: [сигнал, сдвиг, длительность, (уровень DMX), (разгон с)] → (t0, t1, сигнал, уровень, разгон)
+        # 22.12 (Michael): у машины плавный старт — с fog.start (80) уровень растёт до пика за «разгон» секунд
         self.fog_spans = []
         byid = {c["id"]: c["time"] for c in self.timed}
-        for cid, off, dur in (self.map.get("fog") or {}).get("bursts") or []:
+        fcfg = self.map.get("fog") or {}
+        for b in fcfg.get("bursts") or []:
+            cid, off, dur = b[0], b[1], b[2]
             if str(cid) not in byid:
                 self.errors.append(f"fog: нет сигнала {cid}")
                 continue
+            peak = int(b[3]) if len(b) > 3 else int(fcfg.get("value", 255))
+            ramp = float(b[4]) if len(b) > 4 else float(fcfg.get("ramp", 1.5))
             t0 = byid[str(cid)] + float(off)
-            self.fog_spans.append((t0, t0 + float(dur), str(cid)))
+            self.fog_spans.append((t0, t0 + float(dur), str(cid), peak, ramp))
         self.times = [c["time"] for c in self.timed]
         # диапазоны по сигналам: [от, до) — до = время сигнала «до» (или конец спектакля)
         def _rng(a, b):
@@ -1378,6 +1383,8 @@ class Runner:
         self.master = 1.0
         self.fx_on = True
         self.fog_on, self.fog_until = True, 0.0
+        self.fog_manual = None    # (уровень DMX, разгон с) для ручного «fog N [уровень]»
+        self._fog_on_mono = 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
         self.man_start = time.monotonic()
@@ -1627,15 +1634,28 @@ class Runner:
         fx = cfg.get("fixture")
         if not fx or fx not in self.engine.rig.fixtures or self.blackout or not self.fog_on:
             return
-        on = time.monotonic() < self.fog_until
+        now = time.monotonic()
+        start = int(cfg.get("start", 80))
+        peak, ramp, x_span = None, 1.5, 1e9
+        if now < self.fog_until and self.fog_manual:
+            peak, ramp = self.fog_manual
         t = self.last_t
         running = (self.mode == "clock" and self.clock_t0 is not None) or (self.mode == "lumen" and self.ls_playing)
-        if not on and t is not None and running and not self.hold and not self.alarm:
-            on = any(a <= t < b for a, b, _ in self.show.fog_spans)
+        if peak is None and t is not None and running and not self.hold and not self.alarm:
+            for a, b, _, pk, rp in self.show.fog_spans:
+                if a <= t < b:
+                    peak, ramp, x_span = pk, rp, t - a
+                    break
+        on = peak is not None
         if on:
-            scene[fx] = {"dimmer": 1.0, "raw": {"fog": int(cfg.get("value", 255))}}
             if not getattr(self, "_fog_was", False):
+                self._fog_on_mono = now
                 self._log("ДЫМ")
+            # плавный старт: от start до пика; разгон считается и от начала выпуска, и от включения
+            # (если часы прыгнули в середину выпуска — машина всё равно стартует с минимума)
+            x = min(x_span, now - self._fog_on_mono)
+            lvl = peak if peak <= start or ramp <= 0 else start + (peak - start) * min(1.0, x / ramp)
+            scene[fx] = {"dimmer": 1.0, "raw": {"fog": int(round(lvl))}}
         self._fog_was = on
 
     def _announce(self, t):
@@ -1856,11 +1876,17 @@ class Runner:
             self.say("дым ВКЛ" if self.fog_on else "дым ВЫКЛ (по расписанию и вручную)")
         elif low.startswith("fog "):
             try:
-                n = max(0.5, min(10.0, float(low[4:])))
+                parts = low[4:].split()
+                n = max(0.5, min(10.0, float(parts[0])))
+                fc = sh.map.get("fog") or {}
+                lvl = int(parts[1]) if len(parts) > 1 else int(fc.get("value", 255))
+                lvl = max(1, min(255, lvl))
+                self.fog_manual = (lvl, float(fc.get("ramp", 1.5)))
                 self.fog_until = time.monotonic() + n
-                self.say(f"дым вручную {n:g} с")
-            except ValueError:
-                self.say("fog 3 — дым на 3 с")
+                self._fog_was = False   # ручной выпуск всегда с плавного старта
+                self.say(f"дым вручную {n:g} с, до {lvl} (старт с {int(fc.get('start', 80))})")
+            except (ValueError, IndexError):
+                self.say("fog 3 — дым на 3 с;  fog 5 100 — 5 с на уровне 100")
         elif low == "bo":
             self.blackout = not self.blackout
             self.say("BLACKOUT" if self.blackout else "blackout снят")
@@ -2262,7 +2288,7 @@ def _cli():
                 print("  Спот уходит со сцены к Оповідачу (сценический луч на это время гаснет):")
                 for a0, ns, cid in show.narr_taken:
                     print(f"  {fmt(a0)}  реплики {', '.join(map(str, ns))} — вместо луча {cid}")
-        print("\nДым:", "; ".join(f"{fmt(a)}–{fmt(b)} ({cid})" for a, b, cid in show.fog_spans) or "нет")
+        print("\nДым:", "; ".join(f"{fmt(a)}–{fmt(b)} ({cid}, до {pk})" for a, b, cid, pk, _ in show.fog_spans) or "нет")
         print("\nТолько кімната (остальная сцена тёмная):", ", ".join(show.room_only_cues))
         print(f"\nВидео-слой: {len(show.video.segs)} клипов, {sum(len(v['acc']) for v in show.video.segs)} пульсов"
               f" (контровой = {', '.join(show.map['video']['owns'])}):")
