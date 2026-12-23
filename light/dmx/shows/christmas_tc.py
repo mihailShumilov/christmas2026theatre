@@ -48,7 +48,8 @@
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
     welcome      ВСТРЕЧА: свет и лучи по залу, пока зал заполняется; сама уходит в начало по start / play в LumenStage
-                 (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее)
+                 (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее;
+                 welcome gobo — следующее гобо K200 / welcome gobo 60; welcome rot 90 — вращение гобо, 0 — стоп)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
     bo           BLACKOUT (ещё раз — вернуть)
     m 80         grand master 80 %
@@ -1391,6 +1392,7 @@ class Runner:
         self.welcome_last = None
         self.welcome_gain, self.welcome_speed = 1.0, 1.0   # «welcome 80» — яркость %, «welcome x1.5» — скорость
         self._wl_paths, self._wl_pan = {}, {}
+        self.welcome_over = {}    # подбор на месте: {k200: {gobo, gobo_rotation}}
         self._fog_on_mono = 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
@@ -1702,7 +1704,8 @@ class Runner:
             if f not in scene or not homes.get(f):
                 continue
             d = dict(scene[f])
-            d.update({k2: v for k2, v in h.items() if k2 in ("gobo", "prism", "iris", "zoom", "focus", "color_wheel")})
+            d.update({k2: v for k2, v in h.items() if k2 in ("gobo", "gobo_rotation", "prism", "iris", "zoom", "focus", "color_wheel")})
+            d.update(self.welcome_over.get(f, {}))          # «welcome gobo …» / «welcome rot …» на месте
             d["dimmer"] = float(h.get("level", 0.4)) * k * master
             wheel = h.get("wheel_cycle")
             if wheel:
@@ -2047,6 +2050,26 @@ class Runner:
                 if not self.hold:
                     self.smooth(2.0)
             self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low.startswith("welcome gobo") or low.startswith("welcome rot"):
+            # 23.12 (Michael): K200 во встрече — «мелкие кружочки по кругу» и вращение; слот на колесе подбирается на месте
+            hc = ((sh.map.get("welcome") or {}).get("heads") or {}).get("k200") or {}
+            ov = self.welcome_over.setdefault("k200", {})
+            parts = low.split()
+            key = "gobo" if parts[1] == "gobo" else "gobo_rotation"
+            cur = int(ov.get(key, hc.get(key, 0)))
+            if len(parts) > 2:
+                try:
+                    ov[key] = max(0, min(255, int(parts[2])))
+                except ValueError:
+                    self.say("welcome gobo 60 — гобо K200 = 60;  welcome gobo — следующее;  welcome rot 90 — вращение")
+                    return
+            elif key == "gobo":
+                slots = [int(g) for g in hc.get("gobo_slots", [30, 60, 90, 120, 150, 175, 195])]
+                ov[key] = next((g for g in slots if g > cur), slots[0])
+            else:
+                ov[key] = 0 if cur else int(hc.get("gobo_rotation", 90) or 90)
+            self.say(f"ВСТРЕЧА: K200 {'гобо' if key == 'gobo' else 'вращение гобо'} = {ov[key]}"
+                     f"  (понравилось — запишу в rig_map → welcome → k200)")
         elif low.startswith("welcome ") and low != "welcome off":
             v = low.split()[1]
             try:

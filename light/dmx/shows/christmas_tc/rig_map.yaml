@@ -245,7 +245,10 @@ welcome:
   back: {fixtures: [par1, par2, par3, par4, par5, par6], min: 0.2, max: 0.9, period: 6, spread: 0.8}
   heads:
     # mode hall — через точки P_* из positions.yaml (spot); speed — град/с по пути; wobble — восьмёрка поверх
-    k200: {mode: hall, level: 0.85, speed: 30, wobble: 4, gobo: 180, prism: 0, iris: 0, zoom: 128, focus: 128,
+    # 23.12 (Michael): не звезда, а «мелкие кружочки по кругу», вращаются. Какой слот колеса — кружочки, не проверено:
+    # на месте «welcome gobo» листает слоты (gobo_slots), «welcome rot N» — скорость вращения (0 — стоп; 90/200 — в разные стороны)
+    k200: {mode: hall, level: 0.85, speed: 30, wobble: 4, gobo: 30, gobo_rotation: 90, gobo_slots: [30, 60, 90, 120, 150, 175, 195],
+           prism: 0, iris: 0, zoom: 128, focus: 128,
            wheel_cycle: [0, 30, 60, 90, 120], wheel_step: 5}
     # mode mirror — точек в зале у Mini Spot нет: home + 180° по pan, качается ±pan_amp, tilt ± tilt_amp
     spot: {mode: mirror, level: 0.85, period: 9, pan_amp: 35, tilt: 64, tilt_amp: 12, gobo: 16, color_wheel: 0, wobble: 2}
