@@ -1908,7 +1908,8 @@ class Runner:
             # плавный старт: от start до пика; разгон считается и от начала выпуска, и от включения
             # (если часы прыгнули в середину выпуска — машина всё равно стартует с минимума)
             x = min(x_span, now - self._fog_on_mono)
-            lvl = peak if peak <= start or ramp <= 0 else start + (peak - start) * min(1.0, x / ramp)
+            # 23.12 (Michael): «старт дыма везде максимально плавным» — S-кривая (нулевой наклон в начале)
+            lvl = peak if peak <= start or ramp <= 0 else start + (peak - start) * scurve(min(1.0, x / ramp))
             scene[fx] = {"dimmer": 1.0, "raw": {"fog": int(round(lvl))}}
         self._fog_was = on
 
@@ -2175,7 +2176,7 @@ class Runner:
                 fc = sh.map.get("fog") or {}
                 lvl = int(parts[1]) if len(parts) > 1 else int(fc.get("value", 255))
                 lvl = max(1, min(255, lvl))
-                self.fog_manual = (lvl, float(fc.get("ramp", 1.5)))
+                self.fog_manual = (lvl, float(fc.get("ramp", 4.0)))
                 self.fog_until = time.monotonic() + n
                 self._fog_was = False   # ручной выпуск всегда с плавного старта
                 self.say(f"дым вручную {n:g} с, до {lvl} (старт с {int(fc.get('start', 80))})")
