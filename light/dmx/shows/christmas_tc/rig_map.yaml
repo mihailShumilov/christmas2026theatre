@@ -281,6 +281,7 @@ head_fx:
 
 # 20.12 (Michael, прогон) — правки сигналов поверх ТЗ (файл ТЗ не правим). null — убрать группу из сигнала.
 set_state:
+  Q41:   {BEAM: "0 PALE_BLUE @JOSEPH_HOUSE"}                     # 23.12 (Michael): луч на ангела не с Q41, а к словам — Q41.5; здесь в темноте едет в точку
   Q31:   {FRONT: 35 CAMPFIRE}                                   # пастухи: костёр оранжевее (было FIRE, 21.12)
   Q1:    {ROOM: 45 WARM, BACK: 12 WARM, WALL: 15 AMBER}        # «сильно светло»
   Q3:    {WALL: "0", BACK: "0"}                                 # пока Оповідач — только луч на нём
@@ -305,6 +306,12 @@ extra_cues:
     fade: 3
     state: {FRONT: 90 WARM, POD_L: 80 WARM, POD_C: 85 WARM, POD_R: 80 WARM, BACK: 70 GOLD, CENTER: 70 WARM, BACK_C: 60 GOLD}
     note: Историческая часть загорается к словам (20.12, Michael).
+  - id: Q41.5
+    scene: "7"
+    at: {start: 159, "off": -0.5}       # 23.12 (Michael, 25:59): луч загорается за 0,5 с до слов Ангела над Йосипом
+    fade: 0.5
+    state: {BEAM: 80 PALE_BLUE @JOSEPH_HOUSE}
+    note: Луч на Ангела над Йосипом — за 0,5 с до его слов (23.12, Michael).
   - id: Q13.5
     scene: "3"
     at: {start: 60, "off": 12.0}        # середина слов Оповідача в «Творенні» (≈09:50)
