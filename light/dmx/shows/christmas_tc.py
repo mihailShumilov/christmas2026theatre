@@ -47,6 +47,7 @@
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
+    general      ОБЩАЯ сцена: ровный свет под камеру поверх всего (ещё раз / general off — назад; general 90 — яркость)
     welcome      ВСТРЕЧА: свет и лучи по залу, пока зал заполняется; сама уходит в начало по start / play в LumenStage
                  (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее;
                  welcome gobo — следующее гобо K200 / welcome gobo 60; welcome rot 90 — вращение гобо, 0 — стоп)
@@ -1439,6 +1440,8 @@ class Runner:
         self.welcome_gain, self.welcome_speed = 1.0, 1.0   # «welcome 80» — яркость %, «welcome x1.5» — скорость
         self._wl_paths, self._wl_pan = {}, {}
         self.welcome_over = {}    # подбор на месте: {k200: {gobo, gobo_rotation}}
+        self.general = None       # 23.12 (Michael): ОБЩАЯ сцена — (вкл?, mono начала перехода); rig_map general
+        self.general_gain = 1.0
         self._fog_on_mono = 0.0
         self.overlay_cue = None   # (cue, mono start)
         self.man_index = -1
@@ -1661,6 +1664,7 @@ class Runner:
                         self.status = "ВСТРЕЧА (зал заполняется)" + (" — " + self.status if self.mode == "lumen" else "")
                         scene = self._welcome_scene(time.monotonic())
                         self._fog(scene)
+                        scene = self._general_apply(scene)
                         self.last_scene = scene
                         self.engine.apply(scene, fade=0, replace=True)
                         return
@@ -1687,6 +1691,8 @@ class Runner:
             if self.welcome_out is not None and not self.alarm:
                 scene = self._welcome_mix(scene, time.monotonic())
             self._fog(scene)
+            if not self.alarm:
+                scene = self._general_apply(scene)
             if self.full and not self.blackout:
                 for name in self.full:          # 21.12 (Michael): full — прибор на максимум поверх шоу
                     d = dict(scene.get(name) or {})
@@ -1696,6 +1702,52 @@ class Runner:
                     scene[name] = d
             self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
+
+    # --- общая сцена (23.12) ------------------------------------------------------
+    def _general_scene(self):
+        """«Общая» сцена (Michael 23.12, настройка под камеру): ровный свет, значения DMX каналов — как в записке
+        (rig_map general). Цвет — прямо в каналы (raw), без баланса белого профиля; яркость — диммером (master, blackout)."""
+        cfg = self.show.map.get("general") or {}
+        master = 0.0 if self.blackout else self.master
+        out = {}
+        for part in cfg.get("parts", []):
+            raw = {k: int(v) for k, v in (part.get("rgbwa") or {}).items()}
+            for f in part.get("fixtures", []):
+                if f in self.engine.rig.fixtures:
+                    out[f] = {"dimmer": min(1.0, float(part.get("level", 0.85)) * self.general_gain) * master,
+                              "color": {}, "raw": dict(raw)}
+        return out
+
+    def _general_apply(self, scene):
+        """Поверх шоу/встречи. Переход «через темноту»: текущий свет гаснет за половину fade, общая загорается за вторую
+        (и обратно) — цвета не смешиваются, головы не ездят горящими."""
+        if self.general is None:
+            return scene
+        on, t0 = self.general
+        cfg = self.show.map.get("general") or {}
+        ln = float(cfg.get("fade", 3.0))
+        p = (time.monotonic() - t0) / ln if ln > 0 else 1.0
+        gen = self._general_scene()
+        a, b = (scene, gen) if on else (gen, scene)
+        if p >= 1:
+            if not on:
+                self.general = None
+                return scene
+            self.status = "ОБЩАЯ сцена"
+            fogfx = (self.show.map.get("fog") or {}).get("fixture", "fog")
+            out = {f: dict(v, dimmer=0.0) for f, v in scene.items() if f != fogfx}   # дым под общей — нет
+            out.update(gen)
+            return out
+        self.status = "ОБЩАЯ сцена: переход"
+        out = {}
+        for f in set(a) | set(b):
+            if p < 0.5:
+                v = a.get(f) or dict(b[f], dimmer=0.0)
+                out[f] = dict(v, dimmer=v.get("dimmer", 0) * (1 - scurve(p * 2)))
+            else:
+                v = b.get(f) or dict(a[f], dimmer=0.0)
+                out[f] = dict(v, dimmer=v.get("dimmer", 0) * scurve(p * 2 - 1))
+        return out
 
     # --- встреча (22.12) -----------------------------------------------------------
     def _welcome_stop(self, why=""):
@@ -2097,6 +2149,23 @@ class Runner:
                 if not self.hold:
                     self.smooth(2.0)
             self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low in ("general", "общая", "general off") or low.startswith("general "):
+            with self.lock:
+                parts = low.split()
+                if len(parts) == 2 and parts[1] != "off":
+                    try:
+                        self.general_gain = max(0.0, min(1.2, float(parts[1]) / 100))
+                        self.say(f"ОБЩАЯ сцена: яркость {int(self.general_gain * 100)} % от настройки")
+                    except ValueError:
+                        self.say("general — вкл/выкл общую сцену;  general 90 — её яркость 90 %")
+                    return
+                was_on = self.general is not None and self.general[0]
+                turn_on = not was_on and low != "general off"
+                if turn_on or was_on:
+                    self.general = (turn_on, time.monotonic())
+                ln = float((sh.map.get("general") or {}).get("fade", 3.0))
+                self.say(f"ОБЩАЯ сцена ВКЛ (переход {ln:g} с). Выключить: general" if turn_on
+                         else f"ОБЩАЯ сцена ВЫКЛ — назад к текущему свету за {ln:g} с")
         elif low.startswith("welcome gobo") or low.startswith("welcome rot"):
             # 23.12 (Michael): K200 во встрече — «мелкие кружочки по кругу» и вращение; слот на колесе подбирается на месте
             hc = ((sh.map.get("welcome") or {}).get("heads") or {}).get("k200") or {}
@@ -2133,7 +2202,7 @@ class Runner:
                 if self.welcome_t0 is None and low != "welcome off":
                     self.welcome_out = None
                     self.welcome_t0 = time.monotonic()
-                    self.say("ВСТРЕЧА: спокойные переливы, пока зал заполняется. Уйдёт сама в начало постановки "
+                    self.say("ВСТРЕЧА: свет и лучи по залу, пока зал заполняется. Уйдёт сама в начало постановки "
                              "по start (или по play в LumenStage, если включён lumen). Выключить: welcome off")
                 else:
                     self._welcome_stop("по команде (переход 3 с)")
