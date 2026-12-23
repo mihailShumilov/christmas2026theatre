@@ -309,7 +309,7 @@ set_state:
   Q45.9: {ROOM: "0", WALL: "0", BACK: "0"}                      # 7→8: кімната плавно в темноту (дальше луч на Назара)
   Q24:   {ROOM: "0"}                                            # базар — только историческая сторона
   Q38.5: {ROOM: "0", HEROD: 70 ROYAL}                           # палац: кімната не светится (до Q40 «Дом»); Ирод — COB4 (21.12)
-  Q39:   {HEROD: "0"}                                           # палац гаснет — COB4 вместе с ним
+  Q39:   {PALACE: 25 ROYAL, HEROD: 20 ROYAL}                    # 23.12 (Michael, r11: после фразы Ирода пауза 5 с) — палац не гаснет, а приглушается (3 с) до слов мудрецов; гаснет на Q39.5
   # Q66.3 (Michael писал «Q63.3»): историческая часть загорается позже — когда там начнутся слова (Q66.4)
   Q66.3: {FRONT: null, POD_L: null, POD_C: null, POD_R: null, BACK: null}
   Q66.6: {ROOM: 100 WARM, FRONT: 100 WARM, POD_L: 100 WARM, POD_C: 100 WARM, POD_R: 100 WARM, CENTER: 100 WARM,
@@ -323,6 +323,12 @@ extra_cues:
     fade: 3
     state: {FRONT: 90 WARM, POD_L: 80 WARM, POD_C: 85 WARM, POD_R: 80 WARM, BACK: 70 GOLD, CENTER: 70 WARM, BACK_C: 60 GOLD}
     note: Историческая часть загорается к словам (20.12, Michael).
+  - id: Q39.5
+    scene: "7"
+    at: {start: 151, "off": -0.5}       # 23.12 (Michael): палац держится приглушённым всю паузу после Ирода и гаснет к словам мудрецов
+    fade: 2
+    state: {PALACE: "0", HEROD: "0"}
+    note: Палац гаснет к словам мудрецов (23.12, Michael).
   - id: Q41.5
     scene: "7"
     at: {start: 159, "off": -0.5}       # 23.12 (Michael, 25:59): луч загорается за 0,5 с до слов Ангела над Йосипом
