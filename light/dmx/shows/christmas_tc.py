@@ -968,8 +968,17 @@ class Video:
             self.segs.append({"id": sg["id"], "clip": sg.get("clip", ""), "t0": t0, "t1": t0 + (ref1 - ref0),
                               "colors": colors, "base": float(sg.get("base", 20)) / 100,
                               "peak": float(sg.get("peak", 60)) / 100, "acc": acc, "acc_t": [a[0] for a in acc]})
+        # 23.12 (Michael): в «окнах» больше перепадов — base/peak сегментов поверх файла ТЗ (rig_map video.seg_override)
+        import fnmatch as _fn
+        for pat, ov in (self.cfg.get("seg_override") or {}).items():
+            for sg in self.segs:
+                if _fn.fnmatch(sg["id"], pat):
+                    for k in ("base", "peak"):
+                        if k in ov:
+                            sg[k] = float(ov[k]) / 100
         self.segs.sort(key=lambda x: x["t0"])
         self._load_eq(raw)
+        self._load_luma()
         for a, b in zip(self.segs, self.segs[1:]):
             if b["t0"] < a["t1"] - 0.05:
                 show.warnings.append(f"{a['id']} и {b['id']}: видео-сегменты накладываются — {a['id']} обрезан")
@@ -1014,6 +1023,41 @@ class Video:
                 sm.append(y)
             shift = sg["t0"] - refs.get(sg["id"], sg["t0"])
             sg["eq"] = {"t0": float(e["t0"]) + shift - float(self.cfg.get("lead", 0.04)), "fps": fps, "v": sm}
+
+    def _load_luma(self):
+        """23.12 (Michael): «в окнах контровой должен гаснуть вместе с видео» — уровень умножается на яркость
+        кадра ролика (data/video_luma.json, tools/video_luma.py): тёмный кадр — контровой гаснет."""
+        lc = self.cfg.get("luma") or {}
+        path = os.path.join(DIR, "data", "video_luma.json")
+        if not lc or not os.path.exists(path):
+            if lc:
+                self.show.warnings.append("нет data/video_luma.json — контровой в окнах не следит за яркостью видео")
+            return
+        with open(path, encoding="utf-8") as f:
+            clips = (json.load(f) or {}).get("clips", {})
+        import fnmatch as _fn
+        black = float(lc.get("black", 0.03))
+        for sg in self.segs:
+            c = clips.get(sg["clip"])
+            if not c or not any(_fn.fnmatch(sg["id"], p) for p in lc.get("segments", ["*"])):
+                continue
+            v = sorted(c["v"])
+            ref = max(black + 0.03, v[min(len(v) - 1, int(len(v) * float(lc.get("ref_pct", 75)) / 100))])
+            sg["luma"] = {"fps": float(c["fps"]),
+                          "k": [max(0.0, min(1.0, (y - black) / (ref - black))) ** float(lc.get("gamma", 1.0)) for y in c["v"]]}
+
+    def luma_k(self, sg, t):
+        lu = sg.get("luma")
+        if not lu:
+            return 1.0
+        f = (t - sg["t0"]) * lu["fps"]
+        i = int(math.floor(f))
+        k = lu["k"]
+        if i < 0:
+            return k[0]
+        if i + 1 >= len(k):
+            return k[-1]
+        return k[i] + (k[i + 1] - k[i]) * (f - i)
 
     def eq_level(self, sg, t):
         e = sg.get("eq")
@@ -1068,6 +1112,8 @@ class Video:
                     eqc = self.cfg["eq"]
                     mix = min(1.0, float(eqc.get("eq", 0.75)) * eqv + float(eqc.get("accent", 0.5)) * self.pulse(sg, t))
                 lvl = sg["base"] + (sg["peak"] - sg["base"]) * mix * gain
+                if sg.get("luma"):
+                    lvl *= self.luma_k(sg, min(t, sg["t1"] - 0.01))
                 return sg, env, min(1.0, max(0.0, lvl)), col
             if sg["t0"] > t:
                 break

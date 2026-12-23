@@ -87,6 +87,7 @@ light/
     dmxlight/sim.py, sim.html   симулятор в браузере вместо адаптера
     dmxlight/lumenstage.py      приём времени видео из LumenStage (OSC), режим lumen
     tools/lumenstage_sim.py     имитатор LumenStage для проверки режима lumen
+    tools/video_luma.py         яркость роликов окон → shows/christmas_tc/data/video_luma.json (контровой гаснет с видео)
     shows/christmas_tc.py           шоу по часам фонограммы (основное)
     shows/christmas_tc/rig_map.yaml группы ТЗ → наши приборы, палитры, видео-слой, голова в зал
     shows/christmas_tc/effects.yaml «живые» эффекты по смыслу сцен
