@@ -1,752 +1,752 @@
 {
- "_comment": "Спецефекти v2. t: секунди від початку, або {\"before\": N, \"off\": -x} / {\"after\": N, \"off\": x} — відносно початку / кінця репліки N.",
- "music_lufs": {
-  "S01": -24,
-  "S02": -32,
-  "S03": -25,
-  "S04": -29,
-  "S06": -28,
-  "S09": -20,
-  "S11": -27,
-  "S12": -28,
-  "S13": -29,
-  "S14": -20,
-  "S15": -29,
-  "S16": -28,
-  "S17": -24
- },
- "sfx": [
-  {
-   "id": "01_ornaments",
-   "t": {
-    "before": 1,
-    "off": -1.0
-   },
-   "len": 3,
-   "lufs": -30,
-   "prompt": "Glass Christmas ornaments clinking softly as they are hung on a fir tree"
-  },
-  {
-   "t": {
-    "before": 12,
-    "off": -3.4
-   },
-   "len": 3.3,
-   "lufs": -26,
-   "fade_out": 0.06,
-   "id": "03c_phone_vika_samsung",
-   "from_file_ring": "samsung_galaxy"
-  },
-  {
-   "id": "04_phone_down",
-   "t": {
-    "after": 12,
-    "off": 0.1
-   },
-   "len": 1.5,
-   "lufs": -32,
-   "prompt": "Smartphone placed down on a wooden table"
-  },
-  {
-   "id": "05_door_boxes",
-   "t": {
-    "before": 17,
-    "off": -2.6
-   },
-   "len": 4,
-   "lufs": -28,
-   "prompt": "Front door opens, footsteps, two heavy cardboard boxes put down on the floor"
-  },
-  {
-   "id": "06_sit_box",
-   "t": {
-    "before": 28,
-    "off": -1.0
-   },
-   "len": 2,
-   "lufs": -33,
-   "prompt": "Person sits down on a cardboard box, it creaks and dents"
-  },
-  {
-   "id": "07b_city_winter",
-   "from_file": "07_city_winter",
-   "gain": -4,
-   "t": {
-    "after": 45,
-    "off": 0.93
-   }
-  },
-  {
-   "id": "08_frame_wipe",
-   "t": {
-    "before": 47,
-    "off": -1.46
-   },
-   "len": 2.5,
-   "lufs": -34,
-   "prompt": "Soft cloth wiping the glass of a picture frame"
-  },
-  {
-   "id": "09_clock_irina",
-   "t": {
-    "before": 47,
-    "off": -0.76
-   },
-   "len": 33,
-   "lufs": -40,
-   "loop": true,
-   "prompt": "Slow old wall clock ticking in a quiet empty room"
-  },
-  {
-   "id": "10b_video_call",
-   "from": "_ring_video",
-   "t": {
-    "before": 48,
-    "off": -3.3
-   },
-   "len": 3.2,
-   "lufs": -28,
-   "fade_out": 0.08
-  },
-  {
-   "id": "11_headphones_leak",
-   "t": {
-    "before": 49,
-    "off": -1.46
-   },
-   "len": 5,
-   "lufs": -36,
-   "prompt": "Upbeat pop music leaking faintly from headphones, tinny, then cut short"
-  },
-  {
-   "id": "12_key",
-   "t": {
-    "before": 50,
-    "off": 1.01
-   },
-   "len": 2,
-   "lufs": -30,
-   "prompt": "Single old metal house key taken out of a pocket, small jingle"
-  },
-  {
-   "t": {
-    "before": 51,
-    "off": -2.3
-   },
-   "len": 2.2,
-   "lufs": -28,
-   "fade_out": 0.06,
-   "id": "13c_phone_vita_redmi",
-   "from_file_ring": "redmi_note6"
-  },
-  {
-   "id": "15_blanket",
-   "t": {
-    "before": 52,
-    "off": -1.5
-   },
-   "len": 4,
-   "lufs": -36,
-   "prompt": "Soft wool blanket being spread over sleeping children, quiet rustle"
-  },
-  {
-   "id": "16_cup",
-   "t": {
-    "before": 53,
-    "off": -0.6
-   },
-   "len": 1.5,
-   "lufs": -32,
-   "prompt": "Ceramic tea cup put down on a wooden table"
-  },
-  {
-   "id": "17_flashlight",
-   "t": {
-    "before": 55,
-    "off": -3.91
-   },
-   "len": 3,
-   "lufs": -30,
-   "prompt": "Flashlight button clicked on and off several times"
-  },
-  {
-   "id": "18_flashlight_echo",
-   "t": {
-    "before": 56,
-    "off": -1.53
-   },
-   "len": 1,
-   "lufs": -32,
-   "prompt": "Single flashlight button click"
-  },
-  {
-   "id": "19_bible",
-   "t": {
-    "before": 59,
-    "off": -1.51
-   },
-   "len": 3,
-   "lufs": -32,
-   "prompt": "Old heavy book opened, thin pages turning"
-  },
-  {
-   "id": "20_light_shimmer",
-   "t": {
-    "before": 60,
-    "off": -1.47
-   },
-   "len": 5,
-   "lufs": -30,
-   "prompt": "Soft magical shimmering chimes, warm light glowing and growing"
-  },
-  {
-   "id": "21_lights_dim",
-   "t": {
-    "before": 65,
-    "off": -1.52
-   },
-   "len": 5,
-   "lufs": -32,
-   "prompt": "Small lights going out one by one, soft whooshes, light fading into darkness"
-  },
-  {
-   "id": "22_gabriel",
-   "t": {
-    "before": 76,
-    "off": -2.5
-   },
-   "len": 4,
-   "lufs": -26,
-   "prompt": "Heavenly shimmer and soft angelic whoosh as a bright light suddenly appears"
-  },
-  {
-   "id": "25_bazaar",
-   "t": {
-    "before": 92,
-    "off": -1.49
-   },
-   "len": 42,
-   "lufs": -32,
-   "loop": true,
-   "prompt": "Busy ancient Middle Eastern market, crowd murmur, merchants calling, goats, footsteps on dirt"
-  },
-  {
-   "id": "26_herald_drum",
-   "t": {
-    "before": 92,
-    "off": -0.99
-   },
-   "len": 3,
-   "lufs": -24,
-   "prompt": "Small frame drum struck three times, then a short roll, town herald"
-  },
-  {
-   "id": "27_donkey_road",
-   "t": {
-    "before": 100,
-    "off": -5.175
-   },
-   "len": 14,
-   "lufs": -32,
-   "loop": true,
-   "prompt": "Donkey hooves walking slowly on a dirt road at dusk, soft wind"
-  },
-  {
-   "id": "28_knock_1",
-   "t": {
-    "before": 100,
-    "off": -3.5
-   },
-   "len": 2,
-   "lufs": -26,
-   "prompt": "Three knocks on an old wooden door"
-  },
-  {
-   "id": "29_knock_2",
-   "t": {
-    "before": 103,
-    "off": -3.5
-   },
-   "len": 2,
-   "lufs": -28,
-   "prompt": "Two hesitant knocks on another wooden door"
-  },
-  {
-   "id": "30_knock_last",
-   "t": {
-    "before": 105,
-    "off": -5.0
-   },
-   "len": 4,
-   "lufs": -26,
-   "prompt": "Knocking on an old wooden door, then the heavy door creaks open"
-  },
-  {
-   "id": "33_night_field",
-   "t": {
-    "before": 117,
-    "off": -1.45
-   },
-   "len": 56,
-   "lufs": -32,
-   "loop": true,
-   "prompt": "Night field, crickets, soft wind, crackling campfire, distant sheep bleating"
-  },
-  {
-   "id": "34_hat_throw",
-   "t": {
-    "before": 124,
-    "off": -1.54
-   },
-   "len": 1,
-   "lufs": -34,
-   "prompt": "Wool hat thrown and hitting a person, soft thump"
-  },
-  {
-   "id": "35_angel_burst",
-   "t": {
-    "before": 126,
-    "off": -1.5
-   },
-   "len": 3,
-   "lufs": -24,
-   "prompt": "Sudden bright magical burst of light, shimmering heavenly whoosh"
-  },
-  {
-   "id": "37_knock_shepherd",
-   "t": {
-    "before": 139,
-    "off": -1.55
-   },
-   "len": 3,
-   "lufs": -24,
-   "prompt": "Loud urgent excited knocking on a wooden door"
-  },
-  {
-   "id": "38_shutter",
-   "t": {
-    "before": 140,
-    "off": -0.9
-   },
-   "len": 2,
-   "lufs": -28,
-   "prompt": "Wooden window shutter swung open with a creak"
-  },
-  {
-   "id": "41_gold_chest",
-   "t": {
-    "before": 155,
-    "off": -0.8
-   },
-   "len": 2,
-   "lufs": -30,
-   "prompt": "Ornate wooden treasure chest opened, coins shifting"
-  },
-  {
-   "id": "42_incense",
-   "t": {
-    "before": 156,
-    "off": -0.8
-   },
-   "len": 2,
-   "lufs": -32,
-   "prompt": "Small brass incense censer with chain clinking"
-  },
-  {
-   "id": "43_myrrh_box",
-   "t": {
-    "before": 157,
-    "off": -0.8
-   },
-   "len": 2,
-   "lufs": -32,
-   "prompt": "Small carved wooden box lid slowly opened"
-  },
-  {
-   "id": "44_night_escape",
-   "t": {
-    "before": 165,
-    "off": -1.47
-   },
-   "len": 8,
-   "lufs": -32,
-   "prompt": "Night wind, hurried footsteps leaving, a wooden door closing softly"
-  },
-  {
-   "id": "45_cloth",
-   "t": {
-    "after": 177,
-    "off": 2.12
-   },
-   "len": 3,
-   "lufs": -32,
-   "prompt": "Heavy dark cloth draped slowly over wood, rustle"
-  },
-  {
-   "id": "46_stone_roll",
-   "t": {
-    "before": 179,
-    "off": -2.2
-   },
-   "len": 3,
-   "lufs": -26,
-   "prompt": "Heavy stone rolling away from a tomb entrance"
-  },
-  {
-   "id": "47_dawn_birds",
-   "t": {
-    "before": 181,
-    "off": 0.01
-   },
-   "len": 16,
-   "lufs": -32,
-   "prompt": "Early morning birdsong at dawn, gentle and hopeful"
-  },
-  {
-   "t": {
-    "before": 189,
-    "off": -1.53
-   },
-   "len": 1.3,
-   "lufs": -30,
-   "fade_out": 0.06,
-   "id": "48c_phone_vita_redmi_mute",
-   "from_file_ring": "redmi_note6"
-  },
-  {
-   "id": "49b_video_call",
-   "from": "_ring_video",
-   "t": {
-    "before": 192,
-    "off": -1.5
-   },
-   "len": 1.4,
-   "lufs": -28,
-   "fade_out": 0.08
-  },
-  {
-   "id": "50_headphones_off",
-   "t": {
-    "before": 193,
-    "off": -1.54
-   },
-   "len": 1,
-   "lufs": -34,
-   "prompt": "Headphones placed down on a table"
-  },
-  {
-   "id": "51_star_tree",
-   "t": {
-    "before": 207,
-    "off": 5.05
-   },
-   "len": 2,
-   "lufs": -28,
-   "prompt": "Magical sparkle chime as a star is placed on top of a Christmas tree"
-  },
-  {
-   "id": "52_drum_roll",
-   "t": {
-    "after": 210,
-    "off": 0.1
-   },
-   "len": 3,
-   "lufs": -24,
-   "prompt": "Snare drum roll building up"
-  },
-  {
-   "id": "53_lights_on",
-   "t": {
-    "before": 210,
-    "off": 8.41
-   },
-   "len": 3,
-   "lufs": -22,
-   "prompt": "Electric plug clicks into a socket, soft electric hum, then a warm magical sparkle as Christmas lights switch on"
-  },
-  {
-   "id": "54_shepherd_steps",
-   "t": {
-    "after": 134,
-    "off": 0.3
-   },
-   "len": 20.6,
-   "lufs": -29,
-   "loop": false,
-   "prompt": "Several shepherds hurrying along a dirt road at night, quick footsteps on gravel and dry grass, sandals, some short running, slowly moving away, no voices",
-   "note": "21.12: дорога пастухів +6 с, перегенеровано під 20,6 с"
-  },
-  {
-   "id": "55_magi_steps",
-   "t": {
-    "after": 154,
-    "off": 0.3
-   },
-   "len": 6.8,
-   "lufs": -30,
-   "loop": false,
-   "prompt": "Three men walking slowly and solemnly along a dirt road at night, steady unhurried footsteps, sandals on gravel and sand, long robes rustling, no voices, no animals, no music",
-   "note": "21.12: дорога мудреців +5 с, кроки за правкою режисера"
-  }
- ],
- "bases": [
-  {
-   "id": "_ring_phone",
-   "len": 7,
-   "lufs": -24,
-   "prompt": "Standard modern smartphone ringtone: the classic simple electronic ring-ring phone tone repeating several times, clean recording, no music, no melody, no voice"
-  },
-  {
-   "id": "_ring_video",
-   "len": 6,
-   "lufs": -24,
-   "prompt": "Messenger app video call ringing tone heard while waiting for the other person to answer: soft repeating electronic two-note chime, clean, no voice, no music"
-  },
-  {
-   "id": "_ring_samsung",
-   "len": 8,
-   "lufs": -24,
-   "prompt": "Default ringtone of a modern Android smartphone (Samsung Galaxy / Xiaomi style): bright, friendly melodic marimba and soft synth pluck phrase, upbeat, repeating, clean studio recording, no voice, no vocals"
-  },
-  {
-   "id": "_ring_modern",
-   "len": 8,
-   "lufs": -24,
-   "prompt": "Incoming call ringtone of a brand-new 2025 flagship smartphone, heard from the phone lying on a table nearby: modern, clean, gentle melodic electronic chime with soft bells and light pluck synth, a short catchy phrase that repeats, contemporary and minimal, not an old retro ring, no voice, no vocals"
-  }
- ],
- "removed_by_user": [
-  {
-   "id": "23_plane_wood",
-   "t": {
-    "before": 82,
-    "off": -1.47
-   },
-   "len": 12,
-   "lufs": -32,
-   "loop": true,
-   "prompt": "Carpenter planing a wooden board with a hand plane, slow rhythmic strokes, workshop"
-  },
-  {
-   "id": "24_angel_dream",
-   "t": {
-    "before": 83,
-    "off": -2.0
-   },
-   "len": 4,
-   "lufs": -28,
-   "prompt": "Soft dreamlike heavenly shimmer in the night, gentle angelic presence"
-  },
-  {
-   "id": "36_running",
-   "t": {
-    "after": 134,
-    "off": 0.59
-   },
-   "len": 3,
-   "lufs": -30,
-   "prompt": "Several men running excitedly on grass and dirt",
-   "note": "replaced by 54_shepherd_steps (14.12)"
-  },
-  {
-   "id": "39_caravan",
-   "t": {
-    "before": 148,
-    "off": -0.05
-   },
-   "len": 22,
-   "lufs": -32,
-   "loop": true,
-   "prompt": "Camel caravan in the desert at night, soft camel bells, gentle wind",
-   "note": "deleted by Michael in Logic 14.12 23:17"
-  },
-  {
-   "id": "40_palace",
-   "t": {
-    "before": 149,
-    "off": -1.54
-   },
-   "len": 30,
-   "lufs": -36,
-   "loop": true,
-   "prompt": "Quiet royal palace hall, distant fountain, reverberant stone room",
-   "note": "deleted by Michael in Logic 14.12 23:17"
-  },
-  {
-   "id": "03b_phone_vika",
-   "from": "_ring_modern",
-   "t": {
-    "before": 12,
-    "off": -3.4
-   },
-   "len": 3.3,
-   "lufs": -26,
-   "fade_out": 0.06,
-   "note": "replaced by director ringtone 15.12"
-  },
-  {
-   "id": "13b_phone_lilia_1",
-   "from": "_ring_phone",
-   "t": {
-    "before": 51,
-    "off": -2.3
-   },
-   "len": 2.2,
-   "lufs": -28,
-   "fade_out": 0.06,
-   "note": "replaced by director ringtone 15.12"
-  },
-  {
-   "id": "48b_phone_lilia_mute",
-   "from": "_ring_phone",
-   "t": {
-    "before": 189,
-    "off": -1.53
-   },
-   "len": 1.3,
-   "lufs": -30,
-   "fade_out": 0.06,
-   "note": "replaced by director ringtone 15.12"
-  }
- ],
- "sub": [
-  {
-   "id": "sw_91",
-   "file": "swell",
-   "t": {
-    "after": 91,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_116",
-   "file": "swell_soft",
-   "t": {
-    "after": 116,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_174",
-   "file": "swell",
-   "t": {
-    "after": 174,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_186",
-   "file": "swell_soft",
-   "t": {
-    "after": 186,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_199",
-   "file": "swell_soft",
-   "t": {
-    "after": 199,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "b_gabriel",
-   "file": "boom",
-   "t": {
-    "before": 76,
-    "off": -2.5
-   }
-  },
-  {
-   "id": "b_angels",
-   "file": "boom_long",
-   "t": {
-    "before": 126,
-    "off": -1.5
-   }
-  },
-  {
-   "id": "b_herald",
-   "file": "boom",
-   "t": {
-    "before": 92,
-    "off": -0.99
-   }
-  },
-  {
-   "id": "b_herod",
-   "file": "boom",
-   "t": {
-    "before": 150,
-    "off": -0.3
-   }
-  },
-  {
-   "id": "r_stone",
-   "file": "rumble",
-   "t": {
-    "before": 179,
-    "off": -2.2
-   }
-  },
-  {
-   "id": "b_risen",
-   "file": "boom_long",
-   "t": {
-    "before": 181,
-    "off": 0.0
-   }
-  },
-  {
-   "id": "sw_drumroll",
-   "file": "swell_soft",
-   "t": {
-    "after": 210,
-    "off": 0.1
-   }
-  },
-  {
-   "id": "b_lights",
-   "file": "boom_long",
-   "t": {
-    "before": 210,
-    "off": 8.41
-   }
-  }
- ],
- "sub_removed": [
-  {
-   "id": "sw_45",
-   "file": "swell_soft",
-   "t": {
-    "after": 45,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_59",
-   "file": "swell",
-   "t": {
-    "after": 59,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_74",
-   "file": "swell_soft",
-   "t": {
-    "after": 74,
-    "off": 4.0
-   }
-  },
-  {
-   "id": "sw_147",
-   "file": "swell",
-   "t": {
-    "after": 147,
-    "off": 4.0
-   }
-  }
- ]
+  "_comment": "Спецефекти v2. t: секунди від початку, або {\"before\": N, \"off\": -x} / {\"after\": N, \"off\": x} — відносно початку / кінця репліки N.",
+  "music_lufs": {
+    "S01": -24,
+    "S02": -32,
+    "S03": -25,
+    "S04": -29,
+    "S06": -28,
+    "S09": -20,
+    "S11": -27,
+    "S12": -28,
+    "S13": -29,
+    "S14": -20,
+    "S15": -29,
+    "S16": -28,
+    "S17": -24
+  },
+  "sfx": [
+    {
+      "id": "01_ornaments",
+      "t": {
+        "before": 1,
+        "off": -1.0
+      },
+      "len": 3,
+      "lufs": -30,
+      "prompt": "Glass Christmas ornaments clinking softly as they are hung on a fir tree"
+    },
+    {
+      "t": {
+        "before": 12,
+        "off": -3.4
+      },
+      "len": 3.3,
+      "lufs": -26,
+      "fade_out": 0.06,
+      "id": "03c_phone_vika_samsung",
+      "from_file_ring": "samsung_galaxy"
+    },
+    {
+      "id": "04_phone_down",
+      "t": {
+        "after": 12,
+        "off": 0.1
+      },
+      "len": 1.5,
+      "lufs": -32,
+      "prompt": "Smartphone placed down on a wooden table"
+    },
+    {
+      "id": "05_door_boxes",
+      "t": {
+        "before": 17,
+        "off": -2.6
+      },
+      "len": 4,
+      "lufs": -28,
+      "prompt": "Front door opens, footsteps, two heavy cardboard boxes put down on the floor"
+    },
+    {
+      "id": "06_sit_box",
+      "t": {
+        "before": 28,
+        "off": -1.0
+      },
+      "len": 2,
+      "lufs": -33,
+      "prompt": "Person sits down on a cardboard box, it creaks and dents"
+    },
+    {
+      "id": "07b_city_winter",
+      "from_file": "07_city_winter",
+      "gain": -4,
+      "t": {
+        "after": 45,
+        "off": 0.93
+      }
+    },
+    {
+      "id": "08_frame_wipe",
+      "t": {
+        "before": 47,
+        "off": -1.46
+      },
+      "len": 2.5,
+      "lufs": -34,
+      "prompt": "Soft cloth wiping the glass of a picture frame"
+    },
+    {
+      "id": "09_clock_irina",
+      "t": {
+        "before": 47,
+        "off": -0.76
+      },
+      "len": 33,
+      "lufs": -40,
+      "loop": true,
+      "prompt": "Slow old wall clock ticking in a quiet empty room"
+    },
+    {
+      "id": "10b_video_call",
+      "from": "_ring_video",
+      "t": {
+        "before": 48,
+        "off": -3.3
+      },
+      "len": 3.2,
+      "lufs": -28,
+      "fade_out": 0.08
+    },
+    {
+      "id": "11_headphones_leak",
+      "t": {
+        "before": 49,
+        "off": -1.46
+      },
+      "len": 5,
+      "lufs": -36,
+      "prompt": "Upbeat pop music leaking faintly from headphones, tinny, then cut short"
+    },
+    {
+      "id": "12_key",
+      "t": {
+        "before": 50,
+        "off": 1.01
+      },
+      "len": 2,
+      "lufs": -30,
+      "prompt": "Single old metal house key taken out of a pocket, small jingle"
+    },
+    {
+      "t": {
+        "before": 51,
+        "off": -2.3
+      },
+      "len": 2.2,
+      "lufs": -28,
+      "fade_out": 0.06,
+      "id": "13c_phone_vita_redmi",
+      "from_file_ring": "redmi_note6"
+    },
+    {
+      "id": "15_blanket",
+      "t": {
+        "before": 52,
+        "off": -1.5
+      },
+      "len": 4,
+      "lufs": -36,
+      "prompt": "Soft wool blanket being spread over sleeping children, quiet rustle"
+    },
+    {
+      "id": "16_cup",
+      "t": {
+        "before": 53,
+        "off": -0.6
+      },
+      "len": 1.5,
+      "lufs": -32,
+      "prompt": "Ceramic tea cup put down on a wooden table"
+    },
+    {
+      "id": "19_bible",
+      "t": {
+        "before": 59,
+        "off": -1.51
+      },
+      "len": 3,
+      "lufs": -32,
+      "prompt": "Old heavy book opened, thin pages turning"
+    },
+    {
+      "id": "20_light_shimmer",
+      "t": {
+        "before": 60,
+        "off": -1.47
+      },
+      "len": 5,
+      "lufs": -30,
+      "prompt": "Soft magical shimmering chimes, warm light glowing and growing"
+    },
+    {
+      "id": "21_lights_dim",
+      "t": {
+        "before": 65,
+        "off": -1.52
+      },
+      "len": 5,
+      "lufs": -32,
+      "prompt": "Small lights going out one by one, soft whooshes, light fading into darkness"
+    },
+    {
+      "id": "22_gabriel",
+      "t": {
+        "before": 76,
+        "off": -2.5
+      },
+      "len": 4,
+      "lufs": -26,
+      "prompt": "Heavenly shimmer and soft angelic whoosh as a bright light suddenly appears"
+    },
+    {
+      "id": "25_bazaar",
+      "t": {
+        "before": 92,
+        "off": -1.49
+      },
+      "len": 42,
+      "lufs": -32,
+      "loop": true,
+      "prompt": "Busy ancient Middle Eastern market, crowd murmur, merchants calling, goats, footsteps on dirt"
+    },
+    {
+      "id": "26_herald_drum",
+      "t": {
+        "before": 92,
+        "off": -0.99
+      },
+      "len": 3,
+      "lufs": -24,
+      "prompt": "Small frame drum struck three times, then a short roll, town herald"
+    },
+    {
+      "id": "27_donkey_road",
+      "t": {
+        "before": 100,
+        "off": -5.175
+      },
+      "len": 14,
+      "lufs": -32,
+      "loop": true,
+      "prompt": "Donkey hooves walking slowly on a dirt road at dusk, soft wind"
+    },
+    {
+      "id": "28_knock_1",
+      "t": {
+        "before": 100,
+        "off": -3.5
+      },
+      "len": 2,
+      "lufs": -26,
+      "prompt": "Three knocks on an old wooden door"
+    },
+    {
+      "id": "29_knock_2",
+      "t": {
+        "before": 103,
+        "off": -3.5
+      },
+      "len": 2,
+      "lufs": -28,
+      "prompt": "Two hesitant knocks on another wooden door"
+    },
+    {
+      "id": "30_knock_last",
+      "t": {
+        "before": 105,
+        "off": -5.0
+      },
+      "len": 4,
+      "lufs": -26,
+      "prompt": "Knocking on an old wooden door, then the heavy door creaks open"
+    },
+    {
+      "id": "33_night_field",
+      "t": {
+        "before": 117,
+        "off": -1.45
+      },
+      "len": 56,
+      "lufs": -32,
+      "loop": true,
+      "prompt": "Night field, crickets, soft wind, crackling campfire, distant sheep bleating"
+    },
+    {
+      "id": "34_hat_throw",
+      "t": {
+        "before": 124,
+        "off": -1.54
+      },
+      "len": 1,
+      "lufs": -34,
+      "prompt": "Wool hat thrown and hitting a person, soft thump"
+    },
+    {
+      "id": "35_angel_burst",
+      "t": {
+        "before": 126,
+        "off": -1.5
+      },
+      "len": 3,
+      "lufs": -24,
+      "prompt": "Sudden bright magical burst of light, shimmering heavenly whoosh"
+    },
+    {
+      "id": "37_knock_shepherd",
+      "t": {
+        "before": 139,
+        "off": -1.55
+      },
+      "len": 3,
+      "lufs": -24,
+      "prompt": "Loud urgent excited knocking on a wooden door"
+    },
+    {
+      "id": "38_shutter",
+      "t": {
+        "before": 140,
+        "off": -0.9
+      },
+      "len": 2,
+      "lufs": -28,
+      "prompt": "Wooden window shutter swung open with a creak"
+    },
+    {
+      "id": "41_gold_chest",
+      "t": {
+        "before": 155,
+        "off": -0.8
+      },
+      "len": 2,
+      "lufs": -30,
+      "prompt": "Ornate wooden treasure chest opened, coins shifting"
+    },
+    {
+      "id": "42_incense",
+      "t": {
+        "before": 156,
+        "off": -0.8
+      },
+      "len": 2,
+      "lufs": -32,
+      "prompt": "Small brass incense censer with chain clinking"
+    },
+    {
+      "id": "43_myrrh_box",
+      "t": {
+        "before": 157,
+        "off": -0.8
+      },
+      "len": 2,
+      "lufs": -32,
+      "prompt": "Small carved wooden box lid slowly opened"
+    },
+    {
+      "id": "44_night_escape",
+      "t": {
+        "before": 165,
+        "off": -1.47
+      },
+      "len": 8,
+      "lufs": -32,
+      "prompt": "Night wind, hurried footsteps leaving, a wooden door closing softly"
+    },
+    {
+      "id": "45_cloth",
+      "t": {
+        "after": 177,
+        "off": 2.12
+      },
+      "len": 3,
+      "lufs": -32,
+      "prompt": "Heavy dark cloth draped slowly over wood, rustle"
+    },
+    {
+      "id": "46_stone_roll",
+      "t": {
+        "before": 179,
+        "off": -2.2
+      },
+      "len": 3,
+      "lufs": -26,
+      "prompt": "Heavy stone rolling away from a tomb entrance"
+    },
+    {
+      "id": "47_dawn_birds",
+      "t": {
+        "before": 181,
+        "off": 0.01
+      },
+      "len": 16,
+      "lufs": -32,
+      "prompt": "Early morning birdsong at dawn, gentle and hopeful"
+    },
+    {
+      "t": {
+        "before": 189,
+        "off": -1.53
+      },
+      "len": 1.3,
+      "lufs": -30,
+      "fade_out": 0.06,
+      "id": "48c_phone_vita_redmi_mute",
+      "from_file_ring": "redmi_note6"
+    },
+    {
+      "id": "49b_video_call",
+      "from": "_ring_video",
+      "t": {
+        "before": 192,
+        "off": -1.5
+      },
+      "len": 1.4,
+      "lufs": -28,
+      "fade_out": 0.08
+    },
+    {
+      "id": "50_headphones_off",
+      "t": {
+        "before": 193,
+        "off": -1.54
+      },
+      "len": 1,
+      "lufs": -34,
+      "prompt": "Headphones placed down on a table"
+    },
+    {
+      "id": "52_drum_roll",
+      "t": {
+        "after": 210,
+        "off": 0.1
+      },
+      "len": 3,
+      "lufs": -24,
+      "prompt": "Snare drum roll building up"
+    },
+    {
+      "id": "53_lights_on",
+      "t": {
+        "before": 210,
+        "off": 8.41
+      },
+      "len": 3,
+      "lufs": -22,
+      "prompt": "Electric plug clicks into a socket, soft electric hum, then a warm magical sparkle as Christmas lights switch on"
+    },
+    {
+      "id": "54_shepherd_steps",
+      "t": {
+        "after": 134,
+        "off": 0.3
+      },
+      "len": 20.6,
+      "lufs": -29,
+      "loop": false,
+      "prompt": "Several shepherds hurrying along a dirt road at night, quick footsteps on gravel and dry grass, sandals, some short running, slowly moving away, no voices",
+      "note": "21.12: дорога пастухів +6 с, перегенеровано під 20,6 с"
+    },
+    {
+      "id": "55_magi_steps",
+      "t": {
+        "after": 154,
+        "off": 0.3
+      },
+      "len": 6.8,
+      "lufs": -30,
+      "loop": false,
+      "prompt": "Three men walking slowly and solemnly along a dirt road at night, steady unhurried footsteps, sandals on gravel and sand, long robes rustling, no voices, no animals, no music",
+      "note": "21.12: дорога мудреців +5 с, кроки за правкою режисера"
+    }
+  ],
+  "bases": [
+    {
+      "id": "_ring_phone",
+      "len": 7,
+      "lufs": -24,
+      "prompt": "Standard modern smartphone ringtone: the classic simple electronic ring-ring phone tone repeating several times, clean recording, no music, no melody, no voice"
+    },
+    {
+      "id": "_ring_video",
+      "len": 6,
+      "lufs": -24,
+      "prompt": "Messenger app video call ringing tone heard while waiting for the other person to answer: soft repeating electronic two-note chime, clean, no voice, no music"
+    },
+    {
+      "id": "_ring_samsung",
+      "len": 8,
+      "lufs": -24,
+      "prompt": "Default ringtone of a modern Android smartphone (Samsung Galaxy / Xiaomi style): bright, friendly melodic marimba and soft synth pluck phrase, upbeat, repeating, clean studio recording, no voice, no vocals"
+    },
+    {
+      "id": "_ring_modern",
+      "len": 8,
+      "lufs": -24,
+      "prompt": "Incoming call ringtone of a brand-new 2025 flagship smartphone, heard from the phone lying on a table nearby: modern, clean, gentle melodic electronic chime with soft bells and light pluck synth, a short catchy phrase that repeats, contemporary and minimal, not an old retro ring, no voice, no vocals"
+    }
+  ],
+  "removed_by_user": [
+    {
+      "id": "23_plane_wood",
+      "t": {
+        "before": 82,
+        "off": -1.47
+      },
+      "len": 12,
+      "lufs": -32,
+      "loop": true,
+      "prompt": "Carpenter planing a wooden board with a hand plane, slow rhythmic strokes, workshop"
+    },
+    {
+      "id": "24_angel_dream",
+      "t": {
+        "before": 83,
+        "off": -2.0
+      },
+      "len": 4,
+      "lufs": -28,
+      "prompt": "Soft dreamlike heavenly shimmer in the night, gentle angelic presence"
+    },
+    {
+      "id": "36_running",
+      "t": {
+        "after": 134,
+        "off": 0.59
+      },
+      "len": 3,
+      "lufs": -30,
+      "prompt": "Several men running excitedly on grass and dirt",
+      "note": "replaced by 54_shepherd_steps (14.12)"
+    },
+    {
+      "id": "39_caravan",
+      "t": {
+        "before": 148,
+        "off": -0.05
+      },
+      "len": 22,
+      "lufs": -32,
+      "loop": true,
+      "prompt": "Camel caravan in the desert at night, soft camel bells, gentle wind",
+      "note": "deleted by Michael in Logic 14.12 23:17"
+    },
+    {
+      "id": "40_palace",
+      "t": {
+        "before": 149,
+        "off": -1.54
+      },
+      "len": 30,
+      "lufs": -36,
+      "loop": true,
+      "prompt": "Quiet royal palace hall, distant fountain, reverberant stone room",
+      "note": "deleted by Michael in Logic 14.12 23:17"
+    },
+    {
+      "id": "03b_phone_vika",
+      "from": "_ring_modern",
+      "t": {
+        "before": 12,
+        "off": -3.4
+      },
+      "len": 3.3,
+      "lufs": -26,
+      "fade_out": 0.06,
+      "note": "replaced by director ringtone 15.12"
+    },
+    {
+      "id": "13b_phone_lilia_1",
+      "from": "_ring_phone",
+      "t": {
+        "before": 51,
+        "off": -2.3
+      },
+      "len": 2.2,
+      "lufs": -28,
+      "fade_out": 0.06,
+      "note": "replaced by director ringtone 15.12"
+    },
+    {
+      "id": "48b_phone_lilia_mute",
+      "from": "_ring_phone",
+      "t": {
+        "before": 189,
+        "off": -1.53
+      },
+      "len": 1.3,
+      "lufs": -30,
+      "fade_out": 0.06,
+      "note": "replaced by director ringtone 15.12"
+    },
+    {
+      "id": "17_flashlight",
+      "t": {
+        "before": 55,
+        "off": -3.91
+      },
+      "len": 3,
+      "lufs": -30,
+      "prompt": "Flashlight button clicked on and off several times"
+    },
+    {
+      "id": "18_flashlight_echo",
+      "t": {
+        "before": 56,
+        "off": -1.53
+      },
+      "len": 1,
+      "lufs": -32,
+      "prompt": "Single flashlight button click"
+    },
+    {
+      "id": "51_star_tree",
+      "t": {
+        "before": 207,
+        "off": 5.05
+      },
+      "len": 2,
+      "lufs": -28,
+      "prompt": "Magical sparkle chime as a star is placed on top of a Christmas tree"
+    }
+  ],
+  "sub": [
+    {
+      "id": "sw_91",
+      "file": "swell",
+      "t": {
+        "after": 91,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_116",
+      "file": "swell_soft",
+      "t": {
+        "after": 116,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_174",
+      "file": "swell",
+      "t": {
+        "after": 174,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_186",
+      "file": "swell_soft",
+      "t": {
+        "after": 186,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_199",
+      "file": "swell_soft",
+      "t": {
+        "after": 199,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "b_gabriel",
+      "file": "boom",
+      "t": {
+        "before": 76,
+        "off": -2.5
+      }
+    },
+    {
+      "id": "b_angels",
+      "file": "boom_long",
+      "t": {
+        "before": 126,
+        "off": -1.5
+      }
+    },
+    {
+      "id": "b_herald",
+      "file": "boom",
+      "t": {
+        "before": 92,
+        "off": -0.99
+      }
+    },
+    {
+      "id": "b_herod",
+      "file": "boom",
+      "t": {
+        "before": 150,
+        "off": -0.3
+      }
+    },
+    {
+      "id": "r_stone",
+      "file": "rumble",
+      "t": {
+        "before": 179,
+        "off": -2.2
+      }
+    },
+    {
+      "id": "b_risen",
+      "file": "boom_long",
+      "t": {
+        "before": 181,
+        "off": 0.0
+      }
+    },
+    {
+      "id": "sw_drumroll",
+      "file": "swell_soft",
+      "t": {
+        "after": 210,
+        "off": 0.1
+      }
+    },
+    {
+      "id": "b_lights",
+      "file": "boom_long",
+      "t": {
+        "before": 210,
+        "off": 8.41
+      }
+    }
+  ],
+  "sub_removed": [
+    {
+      "id": "sw_45",
+      "file": "swell_soft",
+      "t": {
+        "after": 45,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_59",
+      "file": "swell",
+      "t": {
+        "after": 59,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_74",
+      "file": "swell_soft",
+      "t": {
+        "after": 74,
+        "off": 4.0
+      }
+    },
+    {
+      "id": "sw_147",
+      "file": "swell",
+      "t": {
+        "after": 147,
+        "off": 4.0
+      }
+    }
+  ]
 }

@@ -38,9 +38,10 @@ timing/                  данные таймлайна (снимок с Mac, ~
   fx2.json               46 сигналов спецэффектов и 13 сабвуфера
   cast.json, voices.json голоса и настройки озвучки по ролям
   retime-2026-12-21.md   пересчёт света и видео после правок 21.12: сдвиги по репликам, новые старты клипов, сигналы Q было/стало
-tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub, relayout_r10, nina_tempo…)
+  retime-2026-12-23.md   то же после правок 23.12 (текущий таймлайн r11)
+tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub, relayout_r10, apply_r11, rebuild_mix_r11, retime_light, nina_tempo…)
 audio/
-  lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position)
+  lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position; метки пока по r10, для r11 — restamp по timeline.csv)
   scenes/                маркеры «СЦЕНА 1…10»
   fx/music2/             музыка S и переходы T — текущие, обработанные версии
   fx/music/              исходники музыки от генерации (до обработки)
@@ -69,6 +70,7 @@ org/                     организация: подарки детям, гр
 | sound-design.md, voice-pipeline.md | sound/… |
 | kharkiv-video.md, windows-video.md, creation-video.md, scene8-video.md | video/… |
 | retime-2026-12-21.md | timing/retime-2026-12-21.md |
+| retime-2026-12-23.md | timing/retime-2026-12-23.md |
 | gifts-candy-set.md | org/gifts-candy-set.md |
 | concept*.md | concepts/… |
 

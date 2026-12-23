@@ -1,5 +1,5 @@
 version: 2
-built_from: timeline.csv, fx2.json, fx.json (15.12 19:50), dialogue_key.wav; approx_time пересчитаны 21.12 по таймлайну r10 (правки режиссёра + Ніна медленнее)
+built_from: timeline.csv, fx2.json, fx.json (15.12 19:50), dialogue_key.wav; approx_time пересчитаны 21.12 по таймлайну r10 (правки режиссёра + Ніна медленнее); 23.12 — таймлайн r11 (паузы режиссёра)
 timeline_zero: 01:00:00:00 (25 fps)
 cues:
 - id: PRE
@@ -251,7 +251,7 @@ cues:
   at:
     start: 60
     'off': -1.0
-  approx_time: 576.67
+  approx_time: 575.92
   fade: 3
   state:
     ROOM: '0'
@@ -271,7 +271,7 @@ cues:
   at:
     start: 60
     'off': 27.5
-  approx_time: 605.17
+  approx_time: 604.42
   fade: 0
   state: {}
   note: 'Внутри клипа A, +28,5 с: цвет контрового → холодный сине-серый (люди отвернулись). Делает видео-слой.'
@@ -280,7 +280,7 @@ cues:
   at:
     end: 65
     'off': 0.8
-  approx_time: 645.26
+  approx_time: 644.51
   fade: 3
   state:
     ROOM: 70 WARM
@@ -293,7 +293,7 @@ cues:
   at:
     start: 74
     'off': -1.0
-  approx_time: 716.68
+  approx_time: 715.93
   fade: 3
   state:
     ROOM: '0'
@@ -306,7 +306,7 @@ cues:
   at:
     start: 75
     'off': -1.5
-  approx_time: 725.22
+  approx_time: 724.47
   fade: 3
   state:
     POD_L: 60 WARM
@@ -319,7 +319,7 @@ cues:
   at:
     sfx: 22_gabriel
     'off': 0.3
-  approx_time: 744.45
+  approx_time: 743.70
   fade: 0.6
   state:
     BEAM: 100 WHITE @ANGEL_L
@@ -331,7 +331,7 @@ cues:
   at:
     end: 81
     'off': 0.5
-  approx_time: 795.64
+  approx_time: 794.89
   fade: 2.5
   state:
     BEAM: '0'
@@ -343,7 +343,7 @@ cues:
   at:
     start: 82
     'off': -2.0
-  approx_time: 800.24
+  approx_time: 799.49
   fade: 3
   state:
     POD_L: 15 WARM
@@ -354,7 +354,7 @@ cues:
   at:
     start: 83
     'off': -2.0
-  approx_time: 830.78
+  approx_time: 830.03
   fade: 3
   state:
     POD_R: 25 NIGHT_BLUE
@@ -367,7 +367,7 @@ cues:
   at:
     end: 83
     'off': 0.5
-  approx_time: 851.79
+  approx_time: 851.04
   fade: 4
   state:
     BEAM: '0'
@@ -382,7 +382,7 @@ cues:
   at:
     end: 87
     'off': 0.3
-  approx_time: 908.12
+  approx_time: 907.37
   fade: 3
   state:
     POD_L: 12 WARM
@@ -396,7 +396,7 @@ cues:
   at:
     end: 89
     'off': 0.3
-  approx_time: 928.71
+  approx_time: 927.96
   fade: 0.5
   state:
     SPOT: BUMP 30 hold 1.5 out 1.5 @P_MAKSYM
@@ -406,7 +406,7 @@ cues:
   at:
     end: 91
     'off': 0.5
-  approx_time: 950.68
+  approx_time: 949.93
   fade: 4
   state:
     ROOM: 8 WARM
@@ -421,7 +421,7 @@ cues:
   at:
     sfx: 26_herald_drum
     'off': -1.0
-  approx_time: 963.73
+  approx_time: 962.98
   fade: 2
   state:
     FRONT: 85 DAY
@@ -437,7 +437,7 @@ cues:
   at:
     start: 99
     'off': -1.0
-  approx_time: 1002.34
+  approx_time: 1001.59
   fade: 5
   state:
     FRONT: 55 EVENING
@@ -452,7 +452,7 @@ cues:
   at:
     end: 106
     'off': 1.0
-  approx_time: 1102.20
+  approx_time: 1101.45
   fade: 4
   state:
     FRONT: '0'
@@ -468,7 +468,7 @@ cues:
   at:
     end: 107
     'off': 0.3
-  approx_time: 1108.32
+  approx_time: 1107.57
   fade: 2
   state:
     POD_C: '0'
@@ -482,7 +482,7 @@ cues:
   at:
     end: 107
     'off': 5.3
-  approx_time: 1113.32
+  approx_time: 1112.57
   fade: 7
   state:
     POD_C: 50 CANDLE
@@ -496,7 +496,7 @@ cues:
   at:
     start: 111
     'off': 1.0
-  approx_time: 1133.44
+  approx_time: 1132.69
   fade: 1.5
   state:
     SPOT: BUMP 20 hold 4 out 2 @P_OLENA
@@ -506,7 +506,7 @@ cues:
   at:
     start: 112
     'off': -1.0
-  approx_time: 1145.83
+  approx_time: 1145.08
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_ROMAN
@@ -518,7 +518,7 @@ cues:
   at:
     end: 112
     'off': 0.5
-  approx_time: 1151.54
+  approx_time: 1150.79
   fade: 1.5
   state:
     SPOT: '0'
@@ -529,7 +529,7 @@ cues:
   at:
     end: 116
     'off': 0.5
-  approx_time: 1182.40
+  approx_time: 1181.65
   fade: 4
   state:
     ROOM: 8 WARM
@@ -542,7 +542,7 @@ cues:
   at:
     sfx: 33_night_field
     'off': -1.0
-  approx_time: 1194.85
+  approx_time: 1194.10
   fade: 4
   state:
     ROOM: 10 WARM
@@ -555,7 +555,7 @@ cues:
   at:
     sfx: 35_angel_burst
     'off': 0.0
-  approx_time: 1255.13
+  approx_time: 1254.38
   fade: 0.2
   state:
     FRONT: 100 WHITE
@@ -569,7 +569,7 @@ cues:
   at:
     start: 129
     'off': -1.5
-  approx_time: 1279.73
+  approx_time: 1278.98
   fade: 2
   state:
     BACK: 75 GOLD
@@ -582,7 +582,7 @@ cues:
   at:
     start: 130
     'off': -1.0
-  approx_time: 1297.27
+  approx_time: 1296.52
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_SERHIY
@@ -595,7 +595,7 @@ cues:
   at:
     end: 130
     'off': 0.2
-  approx_time: 1299.35
+  approx_time: 1298.60
   fade: 1.0
   state:
     SPOT: '0'
@@ -605,7 +605,7 @@ cues:
   at:
     start: 131
     'off': -0.8
-  approx_time: 1299.77
+  approx_time: 1299.02
   fade: 4
   state:
     FRONT: 45 WARM_NIGHT
@@ -619,7 +619,7 @@ cues:
   at:
     sfx: 54_shepherd_steps
     'off': 0.0
-  approx_time: 1317.80
+  approx_time: 1317.05
   fade: 2
   state:
     FRONT: 35 WARM_NIGHT
@@ -629,7 +629,7 @@ cues:
   at:
     start: 135
     'off': -3.0
-  approx_time: 1335.70
+  approx_time: 1334.95
   fade: 3
   state:
     POD_C: 70 CANDLE
@@ -641,7 +641,7 @@ cues:
   at:
     sfx: 37_knock_shepherd
     'off': -1.0
-  approx_time: 1356.33
+  approx_time: 1355.58
   fade: 1
   state:
     FRONT: 50 WARM_NIGHT
@@ -651,7 +651,7 @@ cues:
   at:
     start: 142
     'off': -0.5
-  approx_time: 1375.80
+  approx_time: 1375.05
   fade: 3
   state:
     FRONT: 10 WARM_NIGHT
@@ -662,7 +662,7 @@ cues:
   at:
     end: 142
     'off': 0.3
-  approx_time: 1386.35
+  approx_time: 1385.60
   fade: 3
   state:
     POD_C: 12 CANDLE
@@ -676,7 +676,7 @@ cues:
   at:
     start: 145
     'off': -1.0
-  approx_time: 1411.63
+  approx_time: 1410.88
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_KATYA
@@ -687,7 +687,7 @@ cues:
   at:
     end: 145
     'off': 0.5
-  approx_time: 1415.90
+  approx_time: 1415.15
   fade: 1.5
   state:
     SPOT: '0'
@@ -698,7 +698,7 @@ cues:
   at:
     start: 148
     'off': -2.0
-  approx_time: 1425.37
+  approx_time: 1424.62
   fade: 4
   state:
     STAR: '100'
@@ -713,7 +713,7 @@ cues:
   at:
     start: 149
     'off': -2.0
-  approx_time: 1451.36
+  approx_time: 1457.61
   fade: 2
   state:
     PALACE: 70 ROYAL
@@ -723,7 +723,7 @@ cues:
   at:
     end: 150
     'off': 1.0
-  approx_time: 1484.88
+  approx_time: 1491.13
   fade: 3
   state:
     PALACE: '0'
@@ -735,7 +735,7 @@ cues:
   at:
     start: 154
     'off': -1.5
-  approx_time: 1500.67
+  approx_time: 1511.92
   fade: 3
   state:
     POD_C: 70 WARM
@@ -749,7 +749,7 @@ cues:
   at:
     end: 158
     'off': 0.5
-  approx_time: 1555.84
+  approx_time: 1567.09
   fade: 3
   state:
     POD_C: 20 NIGHT_BLUE
@@ -766,7 +766,7 @@ cues:
   at:
     end: 159
     'off': 0.3
-  approx_time: 1577.21
+  approx_time: 1588.46
   fade: 2
   state:
     BEAM: '0'
@@ -777,7 +777,7 @@ cues:
   at:
     start: 166
     'off': -1.0
-  approx_time: 1608.28
+  approx_time: 1619.53
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_ROMAN
@@ -788,7 +788,7 @@ cues:
   at:
     end: 166
     'off': 0.1
-  approx_time: 1613.94
+  approx_time: 1625.19
   fade: 0.3
   state:
     SPOT: '0'
@@ -798,7 +798,7 @@ cues:
   at:
     start: 167
     'off': -0.3
-  approx_time: 1614.97
+  approx_time: 1626.22
   fade: 0.4
   state:
     SPOT: 60 SPOT_WARM @P_SOFIA
@@ -808,7 +808,7 @@ cues:
   at:
     end: 167
     'off': 0.5
-  approx_time: 1617.37
+  approx_time: 1628.62
   fade: 1.5
   state:
     SPOT: '0'
@@ -824,7 +824,7 @@ cues:
   at:
     end: 174
     'off': 0.5
-  approx_time: 1666.03
+  approx_time: 1677.28
   fade: 4
   state:
     ROOM: 8 WARM
@@ -836,7 +836,7 @@ cues:
   at:
     start: 175
     'off': -1.5
-  approx_time: 1679.10
+  approx_time: 1690.35
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_NAZAR
@@ -849,7 +849,7 @@ cues:
   at:
     start: 176
     'off': -1.0
-  approx_time: 1689.15
+  approx_time: 1700.40
   fade: 1.5
   state:
     SPOT: '0'
@@ -862,7 +862,7 @@ cues:
   at:
     start: 176
     'off': 28.2
-  approx_time: 1718.36
+  approx_time: 1729.61
   fade: 4
   state:
     CROSS: '70'
@@ -872,7 +872,7 @@ cues:
   at:
     end: 177
     'off': 1.0
-  approx_time: 1729.08
+  approx_time: 1740.33
   fade: 2
   state:
     CROSS: '60'
@@ -882,7 +882,7 @@ cues:
   at:
     start: 178
     'off': -1.0
-  approx_time: 1740.90
+  approx_time: 1752.15
   fade: 0
   state: {}
   note: 'ВИДЕО клип 2 (7 с), Оповідач тихо: контровой розово-золотой, очень мягко.'
@@ -891,7 +891,7 @@ cues:
   at:
     end: 178
     'off': 0.3
-  approx_time: 1745.24
+  approx_time: 1756.49
   fade: 4
   state:
     CROSS: '20'
@@ -903,7 +903,7 @@ cues:
   at:
     end: 180
     'off': -0.5
-  approx_time: 1760.55
+  approx_time: 1771.80
   fade: 0.8
   state:
     CROSS: '0'
@@ -920,7 +920,7 @@ cues:
   at:
     start: 181
     'off': 3.0
-  approx_time: 1765.41
+  approx_time: 1776.66
   fade: 4
   state:
     ROOM: '0'
@@ -938,7 +938,7 @@ cues:
   at:
     end: 181
     'off': 0.3
-  approx_time: 1787.91
+  approx_time: 1799.16
   fade: 3
   state:
     ROOM: 75 WARM
@@ -950,7 +950,7 @@ cues:
   at:
     start: 184
     'off': -1.0
-  approx_time: 1804.05
+  approx_time: 1815.30
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_IRYNA
@@ -961,7 +961,7 @@ cues:
   at:
     end: 184
     'off': 0.5
-  approx_time: 1808.09
+  approx_time: 1819.34
   fade: 1.5
   state:
     SPOT: '0'
@@ -972,7 +972,7 @@ cues:
   at:
     start: 186
     'off': -1.0
-  approx_time: 1820.21
+  approx_time: 1831.46
   fade: 3
   state:
     ROOM: '0'
@@ -984,7 +984,7 @@ cues:
   at:
     end: 186
     'off': 1.5
-  approx_time: 1836.18
+  approx_time: 1847.43
   fade: 4
   state:
     WALL: 10 DEEP_BLUE
@@ -994,7 +994,7 @@ cues:
   at:
     start: 187
     'off': -3.0
-  approx_time: 1846.91
+  approx_time: 1858.16
   fade: 2
   state:
     ROOM: '0'
@@ -1012,7 +1012,7 @@ cues:
   at:
     start: 187
     'off': -0.8
-  approx_time: 1849.12
+  approx_time: 1860.37
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_IRYNA
@@ -1022,7 +1022,7 @@ cues:
   at:
     end: 187
     'off': 0.1
-  approx_time: 1867.38
+  approx_time: 1878.63
   fade: 0.5
   state:
     SPOT: '0'
@@ -1032,7 +1032,7 @@ cues:
   at:
     start: 188
     'off': -0.8
-  approx_time: 1869.37
+  approx_time: 1880.62
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_SERHIY
@@ -1042,7 +1042,7 @@ cues:
   at:
     end: 188
     'off': 0.1
-  approx_time: 1879.74
+  approx_time: 1890.99
   fade: 0.5
   state:
     SPOT: '0'
@@ -1052,7 +1052,7 @@ cues:
   at:
     start: 189
     'off': -0.9
-  approx_time: 1881.42
+  approx_time: 1892.67
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_KATYA
@@ -1062,7 +1062,7 @@ cues:
   at:
     end: 189
     'off': 0.1
-  approx_time: 1896.11
+  approx_time: 1907.36
   fade: 0.5
   state:
     SPOT: '0'
@@ -1072,7 +1072,7 @@ cues:
   at:
     start: 190
     'off': -0.8
-  approx_time: 1897.90
+  approx_time: 1909.15
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_OLENA
@@ -1082,7 +1082,7 @@ cues:
   at:
     end: 190
     'off': 0.1
-  approx_time: 1912.31
+  approx_time: 1923.56
   fade: 0.5
   state:
     SPOT: '0'
@@ -1092,7 +1092,7 @@ cues:
   at:
     start: 191
     'off': -0.8
-  approx_time: 1914.12
+  approx_time: 1925.37
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_ROMAN
@@ -1102,7 +1102,7 @@ cues:
   at:
     end: 191
     'off': 0.1
-  approx_time: 1925.23
+  approx_time: 1936.48
   fade: 0.5
   state:
     SPOT: '0'
@@ -1112,7 +1112,7 @@ cues:
   at:
     start: 192
     'off': -0.9
-  approx_time: 1926.95
+  approx_time: 1938.20
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_SOFIA
@@ -1122,7 +1122,7 @@ cues:
   at:
     end: 192
     'off': 0.1
-  approx_time: 1944.55
+  approx_time: 1955.80
   fade: 0.5
   state:
     SPOT: '0'
@@ -1132,7 +1132,7 @@ cues:
   at:
     start: 193
     'off': -0.8
-  approx_time: 1946.37
+  approx_time: 1957.62
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_MAKSYM
@@ -1142,7 +1142,7 @@ cues:
   at:
     end: 193
     'off': 0.1
-  approx_time: 1961.77
+  approx_time: 1973.02
   fade: 0.5
   state:
     SPOT: '0'
@@ -1152,7 +1152,7 @@ cues:
   at:
     start: 194
     'off': -0.8
-  approx_time: 1963.52
+  approx_time: 1974.77
   fade: 1.5
   state:
     SPOT: 70 SPOT_WARM @P_NAZAR
@@ -1162,7 +1162,7 @@ cues:
   at:
     end: 194
     'off': 0.5
-  approx_time: 1971.92
+  approx_time: 1983.17
   fade: 1.5
   state:
     SPOT: '0'
@@ -1172,7 +1172,7 @@ cues:
   at:
     end: 194
     'off': 3.0
-  approx_time: 1974.42
+  approx_time: 1985.67
   fade: 3
   state:
     ROOM: 65 WARM
@@ -1185,7 +1185,7 @@ cues:
   at:
     start: 196
     'off': 5.0
-  approx_time: 1984.89
+  approx_time: 1996.14
   fade: 0.5
   state:
     SPOT: BUMP 30 hold 1.5 out 1.5 @P_KATYA
@@ -1195,7 +1195,7 @@ cues:
   at:
     end: 199
     'off': 0.5
-  approx_time: 2023.30
+  approx_time: 2034.55
   fade: 4
   state:
     ROOM: 10 WARM
@@ -1207,7 +1207,7 @@ cues:
   at:
     start: 200
     'off': -2.0
-  approx_time: 2036.07
+  approx_time: 2047.32
   fade: 5
   state:
     ROOM: 85 WARM
@@ -1220,7 +1220,7 @@ cues:
   at:
     sfx: 53_lights_on
     'off': 0.3
-  approx_time: 2109.12
+  approx_time: 2120.37
   fade: 0
   state:
     GARLAND: 'ON'
@@ -1232,7 +1232,7 @@ cues:
   at:
     sfx: 53_lights_on
     'off': 3.3
-  approx_time: 2112.12
+  approx_time: 2123.37
   fade: 20
   state:
     FRONT: 90 WARM
@@ -1250,7 +1250,7 @@ cues:
   at:
     start: 222
     'off': -1.0
-  approx_time: 2194.11
+  approx_time: 2205.36
   fade: 3
   state:
     HOUSE: '35'
@@ -1260,7 +1260,7 @@ cues:
   at:
     start: 225
     'off': 3.0
-  approx_time: 2219.51
+  approx_time: 2229.76
   fade: 6
   state:
     FRONT: 100 WARM

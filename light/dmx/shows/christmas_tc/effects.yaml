@@ -135,7 +135,7 @@ effects:
      type: breathe, target: [WALL, BACK], depth: 0.2, period: 8}
 
   # ---------------- Сцена 10. Финал ----------------
-  - {name: "Звезда на ёлку: искры", from: sfx:51_star_tree, dur: 2.5, in: 0.2, out: 1,
+  - {name: "Звезда на ёлку: искры", from: L207+5.05, dur: 2.5, in: 0.2, out: 1,
      type: shimmer, target: [BACK_ROOM, WALL_ROOM], depth: 0.6, rate: 4}
   - {name: "Барабанная дробь: свет дрожит", from: sfx:52_drum_roll, dur: 3, in: 1.5, out: 0.2,
      type: flicker, target: [ROOM, BACK_ROOM], depth: 0.3, rate: 14}
