@@ -12,7 +12,7 @@
 | [`script/svyato/actor-cues.md`](script/svyato/actor-cues.md) | Подсказки актёрам для суфлёра: строка = время от начала видео + реплика или действие (▸) |
 | [`timing/timeline.csv`](timing/timeline.csv) | Тайминг всех 225 реплик: номер, сцена, актёр, начало, слот, текст |
 | [`light/lighting-tz.md`](light/lighting-tz.md) | ТЗ на автоматический свет, v2 |
-| [`light/dmx/`](light/dmx/README.md) | Программа света (DMX) — установка и запуск в её README |
+| [`light/dmx/`](light/dmx/README.md) | Программа света (DMX) — установка и запуск в её README; там же отдельный свет для проповеди (`shows/sermon.py`) |
 
 ## Структура
 ```
