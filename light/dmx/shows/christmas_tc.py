@@ -145,11 +145,21 @@ class Show:
         self.pos = _load("positions.yaml")
         raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
         self.cues_raw = self._rename(raw["cues"]) + [dict(c) for c in (self.map.get("extra_cues") or [])]
+        # 24.12: перепривязка сигнала ТЗ к звуку (файл ТЗ не правим): set_at: {Q51: {end: 180, off: -1.1, fade: 0.4}}
+        for cid, ov in (self.map.get("set_at") or {}).items():
+            hit = [c for c in self.cues_raw if str(c.get("id")) == str(cid)]
+            if not hit:
+                self.errors_pre = getattr(self, "errors_pre", []) + [f"set_at: нет сигнала {cid}"]
+            for c in hit:
+                ov = dict(ov)
+                if "fade" in ov:
+                    c["fade"] = ov.pop("fade")
+                c["at"] = ov
         self.pos = {sec: {self._rename(k): v for k, v in (d or {}).items()} for sec, d in (self.pos or {}).items()}
         self.zero = parse_tc(self.map["data"].get("timeline_zero", "01:00:00:00"), self.map["data"].get("fps", 25))
         self.palettes = {k: {"red": v[0] / 255, "green": v[1] / 255, "blue": v[2] / 255, "white": v[3] / 255}
                          for k, v in self.map["palettes"].items()}
-        self.warnings, self.errors = [], []
+        self.warnings, self.errors = [], list(getattr(self, "errors_pre", []))
         self.source = self._load_timeline()
         self.cues = self._resolve()
         self.manual = {c["id"]: c for c in self.cues if c["time"] is None}
