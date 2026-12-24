@@ -47,6 +47,8 @@
   Всегда:
     h            HOLD: заморозить свет (ещё раз — отпустить, переход 2 с)
     pre / bows / gifts   ручные сигналы (предпоказ, поклон, подарки)
+    song         ПЕСНИ под плейбек: song — список; song praise / song earth — свет песни с этого момента
+                 (song praise 1:20 — с 1:20; song off — стоп). В режиме lumen песня включается сама по имени файла
     general      ОБЩАЯ сцена: ровный свет под камеру поверх всего (ещё раз / general off — назад; general 90 — яркость)
     welcome      ВСТРЕЧА: свет и лучи по залу, пока зал заполняется; сама уходит в начало по start / play в LumenStage
                  (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее;
@@ -1440,6 +1442,9 @@ class Runner:
         self.welcome_gain, self.welcome_speed = 1.0, 1.0   # «welcome 80» — яркость %, «welcome x1.5» — скорость
         self._wl_paths, self._wl_pan = {}, {}
         self.welcome_over = {}    # подбор на месте: {k200: {gobo, gobo_rotation}}
+        self.song = None          # 24.12 (Michael): песня под плейбек — (id, mono старта, с какой секунды) вручную
+        self.song_lumen = None    # песня, которую сейчас играет LumenStage (по имени файла), и её время
+        self._songs = None
         self.general = None       # 23.12 (Michael): ОБЩАЯ сцена — (вкл?, mono начала перехода); rig_map general
         self.general_gain = 1.0
         self._fog_on_mono = 0.0
@@ -1655,6 +1660,15 @@ class Runner:
                 st["BEAM"] = (0.0, white)
                 self.status = "ТРЕВОГА"
             else:
+                sg = self._song_now()
+                if sg is not None:
+                    scene = self._song_scene(*sg)
+                    if self.welcome_out is not None:
+                        scene = self._welcome_mix(scene, time.monotonic())
+                    scene = self._general_apply(scene)
+                    self.last_scene = scene
+                    self.engine.apply(scene, fade=0, replace=True)
+                    return
                 t = self.current_t()
                 if self.welcome_t0 is not None:
                     running = (self.mode == "clock" and self.clock_t0 is not None) or \
@@ -1702,6 +1716,180 @@ class Runner:
                     scene[name] = d
             self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
+
+    # --- песни под плейбек (24.12) -----------------------------------------------
+    def songs(self):
+        """rig_map songs + data/songs.json (tools/song_analyze.py): громкость, низы, доли, части."""
+        if self._songs is None:
+            self._songs = {}
+            path = os.path.join(DIR, "data", "songs.json")
+            data = json.load(open(path, encoding="utf-8")).get("songs", {}) if os.path.exists(path) else {}
+            for sid, cfg in (self.show.map.get("songs") or {}).items():
+                if sid in data:
+                    d = dict(data[sid])
+                    d["cfg"] = cfg
+                    self._songs[sid] = d
+        return self._songs
+
+    @staticmethod
+    def _norm_name(x):
+        import unicodedata
+        return unicodedata.normalize("NFC", str(x)).casefold()
+
+    def _song_for_file(self, name):
+        import fnmatch as _fn
+        n = self._norm_name(name)
+        for sid, d in self.songs().items():
+            if any(_fn.fnmatch(n, self._norm_name(p)) for p in d["cfg"].get("lumen", [])):
+                return sid
+        return None
+
+    def _song_now(self):
+        """→ (id, время песни) или None. LumenStage (режим lumen) — по имени файла: песня не запускает свет
+        постановки и наоборот. Вручную (song …) — свои часы от команды; в конце песня сама уходит в шоу."""
+        now = time.monotonic()
+        if self.mode == "lumen" and self.lumen is not None:
+            m = self.lumen.snapshot()
+            cfg = self.show.map.get("lumenstage") or {}
+            sid = self._song_for_file(m["name"]) if m and m.get("name") else None
+            if sid:
+                if self.song_lumen is None or self.song_lumen[0] != sid:
+                    self.say(f"LumenStage: файл «{m['name']}» — свет песни {sid}")
+                    if self.last_scene:
+                        self.welcome_out = (now, self.last_scene, 2.0)
+                    self.song = None
+                live = m["age"] < float(cfg.get("lost_after", 1.0))
+                if live and m["state"] == "playing":
+                    st = m["pos_now"] + float(self.songs()[sid]["cfg"].get("offset", 0.0)) + self.ls_nudge
+                elif self.song_lumen and self.song_lumen[0] == sid:
+                    st = self.song_lumen[1]                 # пауза / stop / нет связи — свет держится
+                else:
+                    st = 0.0 if m["state"] != "playing" else m["pos_now"]
+                self.song_lumen = (sid, st)
+                self.status = f"ПЕСНЯ {sid} (LumenStage {m['state']}) {fmt(st)}"
+                return sid, st
+            if self.song_lumen is not None:
+                self.song_lumen = None
+                self.ls_base = self.ls_t0 = None
+                if self.last_scene:
+                    self.welcome_out = (now, self.last_scene, 2.0)
+        if self.song is not None:
+            sid, t0, frm = self.song
+            d = self.songs().get(sid)
+            st = frm + (now - t0)
+            if d is None or st > d["dur"] + 1.0:
+                self.say(f"песня {sid} кончилась — назад к свету постановки")
+                self.song = None
+                if self.last_scene:
+                    self.welcome_out = (now, self.last_scene, 3.0)
+                return None
+            self.status = f"ПЕСНЯ {sid} (вручную) {fmt(st)} / {fmt(d['dur'])}"
+            return sid, st
+        return None
+
+    def _song_scene(self, sid, x):
+        """Свет песни: вся сцена. Фронт — ровная тёплая заливка по частям песни (тихо / полный состав / кульминация),
+        контровые PAR — на доли (на полном составе — через одну пару, в кульминации все, сильная доля ярче),
+        бары — цвет части, дышат с громкостью. Головы: в полном составе — медленно по сцене, в кульминации —
+        по залу (как во встрече). Без дыма и строба. Настройки — rig_map songs."""
+        sh = self.show
+        d = self.songs()[sid]
+        cfg = d["cfg"]
+        pal = sh.palettes
+        master = 0.0 if self.blackout else self.master
+        fps = float(d["fps"])
+        def at(arr):
+            f = x * fps
+            i = int(f)
+            if i < 0:
+                return arr[0]
+            if i + 1 >= len(arr):
+                return arr[-1]
+            return arr[i] + (arr[i + 1] - arr[i]) * (f - i)
+        env, bass = at(d["env"]), at(d["bass"])
+        secs = d["sections"]
+        xf = float(cfg.get("section_fade", 1.5))
+        def sec_val(table):                       # уровень части с плавным переходом на стыках
+            v, wsum = 0.0, 0.0
+            for a, b, l in secs:
+                w = max(0.0, min(1.0, (x - a) / xf + 0.5)) * max(0.0, min(1.0, (b - x) / xf + 0.5))
+                v += w * float(table[min(l, len(table) - 1)])
+                wsum += w
+            return v / wsum if wsum > 0 else float(table[0])
+        si = next((i for i, (a, b, l) in enumerate(secs) if a <= x < b), len(secs) - 1)
+        lvl_now = secs[si][2] if secs else 0
+        cols = [pal[c] for c in cfg.get("colors", ["GOLD", "DEEP_BLUE", "ROYAL", "FESTIVE"]) if c in pal]
+        col_sec = cols[si % len(cols)] if cols else pal["WARM"]
+        prev_col = cols[(si - 1) % len(cols)] if cols else col_sec
+        p_col = min(1.0, (x - secs[si][0]) / xf) if secs else 1.0
+        col = {k: prev_col.get(k, 0) + (col_sec.get(k, 0) - prev_col.get(k, 0)) * scurve(p_col) for k in set(col_sec) | set(prev_col)}
+        # конец и начало файла: мягко
+        edge = min(1.0, max(0.0, x / 1.0)) * min(1.0, max(0.0, (d["dur"] - x) / 2.0))
+        scene = {f: dict(v, dimmer=0.0) for f, v in to_scene(sh, sh.state(-1)).items()}
+        fr = cfg.get("front", {})
+        flv = sec_val(fr.get("levels", [0, 0.45, 0.7, 0.85])) * (1 + float(fr.get("swell", 0.1)) * (env - 0.5))
+        fcol = pal.get(fr.get("color", "WARM"), pal["WARM"])
+        for f in fr.get("fixtures", []):
+            if f in scene:
+                scene[f] = {"dimmer": max(0.0, min(1.0, flv)) * edge * master, "color": fcol}
+        # доли
+        beats = d["beats"]
+        bi = bisect.bisect_right(beats, x) - 1
+        dt = x - beats[bi] if bi >= 0 else 9.0
+        bk = cfg.get("back", {})
+        att, dec = float(bk.get("attack", 0.04)), float(bk.get("decay", 0.28))
+        pulse = (dt / att if dt < att else math.exp(-(dt - att) / dec)) if bi >= 0 else 0.0
+        strong = bi >= 0 and (bi - int(d.get("downbeat", 0))) % 4 == 0
+        base = sec_val(bk.get("base", [0, 0.12, 0.2, 0.25]))
+        amp = sec_val(bk.get("pulse", [0, 0.0, 0.5, 0.75]))
+        pars = bk.get("fixtures", ["par1", "par2", "par3", "par4", "par5", "par6"])
+        for j, f in enumerate(pars):
+            if f not in scene:
+                continue
+            if lvl_now >= 3:
+                hit = 1.0
+            elif lvl_now == 2:
+                hit = 1.0 if (j % 2) == (bi % 2) else 0.35       # через одну пару: лево-право по долям
+            else:
+                hit = 0.0
+            wave = 0.5 + 0.5 * math.sin(2 * math.pi * (x / 8.0 - j / len(pars)))
+            v = base * (0.7 + 0.6 * wave) + amp * hit * pulse * (1.25 if strong else 1.0)
+            scene[f] = {"dimmer": max(0.0, min(1.0, v)) * edge * master, "color": col}
+        br = cfg.get("wall", {})
+        wl = sec_val(br.get("levels", [0, 0.3, 0.55, 0.8])) * (0.8 + 0.4 * env)
+        for f in br.get("fixtures", ["bar1", "bar2"]):
+            if f in scene:
+                scene[f] = {"dimmer": max(0.0, min(1.0, wl)) * edge * master, "color": col}
+        # головы
+        homes = getattr(sh, "homes", {})
+        hcfg = cfg.get("heads") or {}
+        hl = sec_val(hcfg.get("levels", [0, 0, 0.5, 0.85]))
+        bpm = float(d.get("bpm", 100))
+        for f, h in (hcfg.get("fixtures") or {}).items():
+            if f not in scene or not homes.get(f):
+                continue
+            dd = dict(scene[f])
+            dd.update({k2: v for k2, v in h.items() if k2 in ("gobo", "gobo_rotation", "prism", "iris", "zoom", "focus", "color_wheel")})
+            dd.update(self.welcome_over.get(f, {}))
+            # смена «по сцене» ↔ «по залу» — через короткое затемнение головы (не ездит горящей)
+            dip = 1.0
+            for (a0, b0, l0), (a1, b1, l1) in zip(secs, secs[1:]):
+                if (l0 >= 3) != (l1 >= 3):
+                    dip = min(dip, min(1.0, abs(x - a1) / 0.7))
+            dd["dimmer"] = hl * dip * edge * master
+            hh = dict(h)
+            if lvl_now >= 3:
+                hh["mode"] = h.get("peak_mode", h.get("mode", "orbit"))
+                hh["speed"] = float(h.get("speed", 30)) * bpm / 100
+            else:
+                hh["mode"] = "orbit"
+            if hh["mode"] != "hall" and not isinstance(self._wl_pan.get(f), tuple):
+                self._wl_pan.pop(f, None)       # hall хранит азимут, mirror — (pan, tilt)
+            if hh["mode"] == "hall" and isinstance(self._wl_pan.get(f), tuple):
+                self._wl_paths.pop(f, None)
+            dd["pan"], dd["tilt"] = self._wl_aim(f, hh, homes[f], x)
+            scene[f] = dd
+        return scene
 
     # --- общая сцена (23.12) ------------------------------------------------------
     def _general_scene(self):
@@ -1876,7 +2064,9 @@ class Runner:
                 v = [wa * p + wb * q for p, q in zip(a, b)]
                 tilt = math.degrees(math.acos(max(-1, min(1, v[2] / (math.sqrt(sum(c * c for c in v)) or 1)))))
                 az = math.degrees(math.atan2(v[1], v[0]))
-                az += 360 * round((self._wl_pan[f] - az) / 360)       # без скачков: рядом с прошлым кадром
+                prev_az = self._wl_pan.get(f)
+                prev_az = prev_az if isinstance(prev_az, float) else path[3]
+                az += 360 * round((prev_az - az) / 360)               # без скачков: рядом с прошлым кадром
                 self._wl_pan[f] = az
                 wob = float(h.get("wobble", 4))
                 return (az + off + wob * math.sin(2 * math.pi * xs / 3.1),
@@ -2149,6 +2339,36 @@ class Runner:
                 if not self.hold:
                     self.smooth(2.0)
             self.say("HOLD" if self.hold else "HOLD отпущен (переход 2 с)")
+        elif low == "song" or low.startswith("song "):
+            parts = low.split()
+            ids = list(self.songs())
+            if len(parts) == 1:
+                self.say("песни: " + ", ".join(f"{k} — «{v['cfg'].get('title', k)}» {fmt(v['dur'])}" for k, v in self.songs().items())
+                         + ".  song ИМЯ — старт сейчас; song ИМЯ 1:20 — с 1:20; song off — стоп")
+                return
+            with self.lock:
+                if parts[1] == "off":
+                    if self.song and self.last_scene:
+                        self.welcome_out = (time.monotonic(), self.last_scene, 3.0)
+                    self.song = None
+                    self.say("песня выкл — назад к свету постановки (3 с)")
+                    return
+                sid = parts[1] if parts[1] in ids else next((k for k in ids if k.startswith(parts[1])), None)
+                if sid is None:
+                    self.say(f"нет песни «{parts[1]}». Есть: {', '.join(ids)}")
+                    return
+                frm = 0.0
+                if len(parts) > 2:
+                    try:
+                        frm = sum(float(v) * 60 ** i for i, v in enumerate(reversed(parts[2].split(":"))))
+                    except ValueError:
+                        pass
+                if self.last_scene:
+                    self.welcome_out = (time.monotonic(), self.last_scene, 1.5)
+                self.welcome_t0 = None
+                self.song = (sid, time.monotonic(), frm)
+                self.say(f"ПЕСНЯ {sid} «{self.songs()[sid]['cfg'].get('title', sid)}» — свет пошёл с {fmt(frm)} "
+                         "(запускайте одновременно с плейбеком; song off — стоп)")
         elif low in ("general", "общая", "general off") or low.startswith("general "):
             with self.lock:
                 parts = low.split()

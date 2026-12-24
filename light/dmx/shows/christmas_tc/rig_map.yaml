@@ -238,6 +238,46 @@ fog:
     - [Q38, -8, 6.5, 120, 4]     # ≈23:36 перед звездой и мудрецами
     - [Q41, -8, 6.5, 120, 4]   # ≈25:59 перед ангелом над Йосипом (бегство)
 
+# 24.12 (Michael): песни под плейбек — отдельными командами (song praise / song earth). На сцене группа из 4 музыкантов,
+# свет — на всю сцену. Разбор файлов (громкость, доли, части) — data/songs.json ← tools/song_analyze.py.
+# В режиме lumen песня включается сама, если имя файла в LumenStage подходит под lumen (без учёта регистра);
+# тогда свет постановки не идёт. offset — сдвиг света относительно файла, с.
+songs:
+  praise:
+    title: Прославляй Христа
+    lumen: ["*прославляй*", "*praise*"]
+    offset: 0.0
+    colors: [GOLD, DEEP_BLUE, ROYAL, FESTIVE, WARM]       # цвет контра и баров — свой на каждую часть
+    front: {fixtures: [fpar1, fpar2, fpar3, fpar4, cob1, cob2, cob3, cob4], color: WARM,
+            levels: [0, 0.5, 0.75, 0.9], swell: 0.1}        # по частям: 0 нет музыки, 1 тихо, 2 полный состав, 3 кульминация
+    back: {fixtures: [par1, par2, par3, par4, par5, par6], base: [0, 0.12, 0.2, 0.3], pulse: [0, 0, 0.5, 0.7],
+           attack: 0.04, decay: 0.28}
+    wall: {fixtures: [bar1, bar2], levels: [0, 0.35, 0.6, 0.85]}
+    heads:
+      levels: [0, 0, 0.5, 0.85]                            # головы — с полного состава; в кульминации по залу
+      fixtures:
+        k200: {mode: orbit, peak_mode: hall, pan_amp: 25, tilt_amp: 8, period: 16, speed: 30, wobble: 3,
+               gobo: 30, gobo_rotation: 90, prism: 0, iris: 0, zoom: 128, focus: 128, color_wheel: 0}
+        spot: {mode: orbit, peak_mode: mirror, pan_amp: 20, tilt_amp: 6, period: 12, phase: 0.5, wobble: 2,
+               tilt: 64, gobo: 16, color_wheel: 0}
+  earth:
+    title: Земле радій
+    lumen: ["*земле*", "*радій*", "*радий*", "*earth*"]
+    offset: 0.0
+    colors: [WARM, ROYAL, GOLD, NIGHT_BLUE, FESTIVE]
+    front: {fixtures: [fpar1, fpar2, fpar3, fpar4, cob1, cob2, cob3, cob4], color: WARM,
+            levels: [0, 0.5, 0.75, 0.9], swell: 0.1}
+    back: {fixtures: [par1, par2, par3, par4, par5, par6], base: [0, 0.12, 0.2, 0.3], pulse: [0, 0, 0.5, 0.7],
+           attack: 0.05, decay: 0.32}
+    wall: {fixtures: [bar1, bar2], levels: [0, 0.35, 0.6, 0.85]}
+    heads:
+      levels: [0, 0, 0.5, 0.85]
+      fixtures:
+        k200: {mode: orbit, peak_mode: hall, pan_amp: 25, tilt_amp: 8, period: 18, speed: 26, wobble: 3,
+               gobo: 30, gobo_rotation: 90, prism: 0, iris: 0, zoom: 128, focus: 128, color_wheel: 0}
+        spot: {mode: orbit, peak_mode: mirror, pan_amp: 20, tilt_amp: 6, period: 14, phase: 0.5, wobble: 2,
+               tilt: 64, gobo: 16, color_wheel: 0}
+
 # 23.12 (Michael): ОБЩАЯ сцена (команда general) — ровный свет под камеру, вне хода постановки.
 # Значения каналов — из записки настройщика (R G B W A, 0–255; в каналы как есть, без баланса белого профиля).
 # Яркость (level) — диммер. Яркость баров и задних PAR в записке не указана — 85 %, как «все парики и кобы».

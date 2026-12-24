@@ -33,7 +33,7 @@ python shows/christmas_tc.py check               # время сигналов, 
 python -m dmxlight run shows/christmas_tc.py     # спектакль (--dry-run — без адаптера)
 ```
 В шоу: `start 3` вместе с Play на mp3, `=21:05` — перейти к времени, `=Q18` — к сигналу, `p` пауза, `h` HOLD,
-`alarm` тревога, `s` уровни, `full cob3` — прибор на 100 % поверх шоу (ещё раз — как было; `full off` — снять все). `welcome` — режим встречи, пока зал заполняется (сам уходит в начало по `start` или по play в LumenStage). Полный список — в инструкции оператора.
+`alarm` тревога, `s` уровни, `full cob3` — прибор на 100 % поверх шоу (ещё раз — как было; `full off` — снять все). `song praise` / `song earth` — свет под плейбеки песен (в режиме `lumen` — сам по имени файла), `general` — общая сцена, `welcome` — режим встречи, пока зал заполняется (сам уходит в начало по `start` или по play в LumenStage). Полный список — в инструкции оператора.
 
 ## Синхронизация с LumenStage — свет за видео (Michael 21.12)
 LumenStage на другом компьютере показывает одно длинное видео (mp3 спектакля внутри, с 0:00) и шлёт по сети OSC
@@ -89,6 +89,7 @@ light/
     dmxlight/lumenstage.py      приём времени видео из LumenStage (OSC), режим lumen
     tools/lumenstage_sim.py     имитатор LumenStage для проверки режима lumen
     tools/video_luma.py         яркость роликов окон → shows/christmas_tc/data/video_luma.json (контровой гаснет с видео)
+    tools/song_analyze.py       разбор плейбеков песен (громкость, доли, части) → shows/christmas_tc/data/songs.json
     shows/christmas_tc.py           шоу по часам фонограммы (основное)
     shows/christmas_tc/rig_map.yaml группы ТЗ → наши приборы, палитры, видео-слой, голова в зал
     shows/christmas_tc/effects.yaml «живые» эффекты по смыслу сцен
