@@ -2381,7 +2381,7 @@ class Runner:
                 saved = "сохранено"
             except OSError as e:
                 saved = f"НЕ сохранено: {e}"
-            self.say(f"nwheel: Mini Spot на Оповідаче, колесо {v} ({saved}). Enter-ом не нужно; "
+            self.say(f"nwheel: Mini Spot на Оповідаче, колесо {v} ({saved}); "
                      f"nwheel — следующий, nwheel {v + 4} — точнее, nwheel off — выкл")
         elif low == "lw":
             self.ls_watch = not self.ls_watch
