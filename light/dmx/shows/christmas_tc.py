@@ -161,12 +161,21 @@ class Show:
         fcfg = self.map.get("fog") or {}
         for b in fcfg.get("bursts") or []:
             cid, off, dur = b[0], b[1], b[2]
-            if str(cid) not in byid:
+            if isinstance(cid, dict):               # 24.12: привязка к реплике {end: 148} / {start: 150}
+                try:
+                    base = self.anchor_time(cid)
+                except KeyError as e:
+                    self.errors.append(f"fog: привязка {cid}: {e}")
+                    continue
+                cid = "L" + str(cid.get("end", cid.get("start", "?"))) + (".end" if "end" in cid else "")
+            elif str(cid) not in byid:
                 self.errors.append(f"fog: нет сигнала {cid}")
                 continue
+            else:
+                base = byid[str(cid)]
             peak = int(b[3]) if len(b) > 3 else int(fcfg.get("value", 255))
             ramp = float(b[4]) if len(b) > 4 else float(fcfg.get("ramp", 1.5))
-            t0 = byid[str(cid)] + float(off)
+            t0 = base + float(off)
             self.fog_spans.append((t0, t0 + float(dur), str(cid), peak, ramp))
         self.times = [c["time"] for c in self.timed]
         # диапазоны по сигналам: [от, до) — до = время сигнала «до» (или конец спектакля)
