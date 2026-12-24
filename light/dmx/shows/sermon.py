@@ -1,12 +1,13 @@
 """Свет для проповеди: четыре фазы, переключаются вручную (пример с зеркальцем и лучом).
 
-    python3 shows/sermon.py             с адаптером
+Обычно — командой sermon в шоу постановки (christmas_tc.py): свет плавно перетекает из текущего и обратно,
+шоу при этом не выключается, а LumenStage свет не трогает, пока проповедь не закончена. Можно и отдельно, без шоу:
+
+    python3 shows/sermon.py             с адаптером (одновременно с шоу постановки нельзя: адаптер один)
     python3 shows/sermon.py --sim       в браузере, без приборов
     python3 shows/sermon.py --dry-run   без адаптера
 
-Отдельная программа: файлы постановки не читает и не меняет, LumenStage не слушает. Адаптер один, поэтому
-одновременно с шоу постановки не запускать (сначала q в шоу; после проповеди — q здесь, потом шоу).
-Уровни, приборы и время переходов — shows/sermon/settings.yaml, точка луча — shows/sermon/point.yaml.
+Файлы постановки не меняет. Уровни, приборы и время переходов — shows/sermon/settings.yaml, точка луча — shows/sermon/point.yaml.
 
 Клавиши (сразу, без Enter; работают и в русской раскладке):
   1  речь: обычный свет
@@ -19,7 +20,7 @@
   пробел  только в фазе 4: вернуть свет самому за 15 с; ещё раз — остановить на текущем уровне
   l  луч выключить / включить отдельно (фазы 3 и 4)
   n n  наводка луча (дважды, чтобы не нажать случайно)
-  q q  выход (дважды): свет плавно гаснет
+  q q  закончить (дважды): в шоу — плавно назад к его свету, отдельно — свет гаснет
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ ROOT = os.path.dirname(HERE)
 DIR = os.path.join(HERE, "sermon")
 POINT = os.path.join(DIR, "point.yaml")
 
+HELP = "Клавиши" + __doc__.split("Клавиши", 1)[1]
 PHASES = {1: "РЕЧЬ", 2: "ПРИГЛУШЕНО", 3: "ЛУЧ", 4: "ВОЗВРАТ"}
 # русская/украинская раскладка → латинские клавиши
 LAYOUT = dict(zip("йцфывячшщапхътдиії", "qwasdzxiofg[]nlbs]"))
@@ -64,6 +66,8 @@ def split_keys(text):
                 out.append("enter")
             elif c == "\x1b":
                 out.append("esc")
+            elif c == "\x03":
+                out.append("q")                       # Ctrl+C — как q, с подтверждением
             else:
                 low = LAYOUT.get(c.lower(), c.lower())
                 out.append(low.upper() if c.isupper() else low)
@@ -95,7 +99,9 @@ class Glide:
 
 
 class Sermon:
-    def __init__(self, engine):
+    def __init__(self, engine, in_show=False):
+        """in_show — картинку берёт и показывает шоу постановки (render), переход в неё делает оно же."""
+        self.in_show = in_show
         with open(os.path.join(DIR, "settings.yaml"), encoding="utf-8") as f:
             self.cfg = yaml.safe_load(f)
         self.engine, rig = engine, engine.rig
@@ -103,7 +109,7 @@ class Sermon:
         used = [f for p in self.cfg["speech"] for f in p["fixtures"]] + self.cfg["key"]["fixtures"] + [self.beam_fx]
         gone = sorted(set(used) - set(rig.fixtures))
         if gone:
-            raise SystemExit(f"В патче нет приборов: {', '.join(gone)}. Запускайте так: python3 shows/sermon.py")
+            raise ValueError(f"в патче нет приборов: {', '.join(gone)} (нужен patch_truss.yaml)")
         self.fade, self.step = self.cfg["fade"], float(self.cfg["step"])
         self.lock = threading.RLock()
         self.phase = 0
@@ -120,7 +126,10 @@ class Sermon:
         self.confirm = ("", 0.0)
         self.note = ""
         self.last = time.monotonic()
-        engine.add_effect("sermon", self.render)
+        if in_show:
+            self.master.lin = self.master.out = self.master.target = 1.0
+        else:
+            engine.add_effect("sermon", self.render)
 
     # --- точка луча ------------------------------------------------------------
     def load_point(self):
@@ -170,7 +179,8 @@ class Sermon:
             self.note = ""
             if not prev:
                 self.general.lin = self.general.out = 1.0 if n == 1 else 0.0
-                self.master.to(1.0, seconds=self.fade["speech"])
+                if not self.in_show:
+                    self.master.to(1.0, seconds=self.fade["speech"])
             if n == 1:
                 self.general.to(1.0, seconds=self.fade["speech"])
                 self.beam.to(0.0, seconds=self.fade["beam"])
@@ -234,10 +244,13 @@ class Sermon:
                 if self.phase == 3:
                     self.beam.to(1.0 if self.beam_on else 0.0, seconds=self.fade["beam"])
             elif low == "n":
-                if self.twice("n", "наводка луча? ещё раз n"):
+                if getattr(self.engine.driver, "simulated", False):
+                    self.note = "в симуляторе наводки нет — только на месте"
+                elif self.twice("n", "наводка луча? ещё раз n"):
                     self.aim_start()
             elif low == "q":
-                return not self.twice("q", "выйти и погасить свет? ещё раз q")
+                return not self.twice("q", "вернуться к свету шоу? ещё раз q" if self.in_show
+                                      else "выйти и погасить свет? ещё раз q")
             return True
 
     # --- наводка ---------------------------------------------------------------
@@ -306,24 +319,27 @@ def read_keys():
     dec = codecs.getincrementaldecoder("utf-8")("ignore")
     try:
         tty.setcbreak(fd)
+        raw = termios.tcgetattr(fd)
+        raw[3] &= ~termios.ISIG                       # Ctrl+C — обычная клавиша, шоу не обрывает
+        termios.tcsetattr(fd, termios.TCSADRAIN, raw)
         while True:
-            try:
-                if select.select([fd], [], [], 0.2)[0]:
-                    data = os.read(fd, 64)
-                    if not data:
-                        return
-                    yield from split_keys(dec.decode(data))
-                else:
-                    yield None                        # обновить строку состояния
-            except KeyboardInterrupt:
-                yield "q"                             # Ctrl+C — тоже с подтверждением
+            if select.select([fd], [], [], 0.2)[0]:
+                data = os.read(fd, 64)
+                if not data:
+                    return
+                yield from split_keys(dec.decode(data))
+            else:
+                yield None                            # обновить строку состояния
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
 def main(engine):
-    s = Sermon(engine)
-    print("Клавиши" + __doc__.split("Клавиши", 1)[1])
+    try:
+        s = Sermon(engine)
+    except ValueError as e:
+        raise SystemExit(f"Проповедь: {e}. Запускайте так: python3 shows/sermon.py")
+    print(HELP)
     s.go(1)
     for k in read_keys():
         if k is not None and not s.press(k):
