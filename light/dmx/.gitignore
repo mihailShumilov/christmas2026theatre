@@ -4,3 +4,4 @@ __pycache__/
 shows/christmas_tc/logs/
 .DS_Store
 shows/k200_notes.txt
+shows/live/mixer.yaml

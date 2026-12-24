@@ -56,6 +56,9 @@
     sermon       ПРОПОВЕДЬ: из текущего света плавно в свет для речи, дальше клавиши без Enter: 1 речь, 2 приглушить,
                  3 луч, 4 возврат света вручную ↑/↓ (все клавиши покажет сама); q q — плавно назад к свету шоу.
                  Пока идёт проповедь, часы шоу и LumenStage свет не меняют
+    live         ЖИВАЯ МУЗЫКА: свет сам идёт за мейном Behringer X32 (по сети, пульт ищет сам; live 192.168.1.50 — адрес
+                 вручную). Из текущего света плавно; клавиши без Enter: a автомат, 0–3 настроение самому, c цвета,
+                 q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
@@ -1499,7 +1502,7 @@ class Runner:
         self.ls_watch, self.ls_watch_t = False, 0.0
         self.last_scene = {}
         self.full = []            # приборы на 100 % поверх шоу (команда full)
-        self.sermon = None        # 24.12 (Michael): проповедь (shows/sermon.py) вместо света шоу; None — выкл
+        self.sermon = None        # 24.12 (Michael): проповедь (shows/sermon.py) или живая музыка (shows/live.py) вместо света шоу; None — выкл
         self.sermon_mix = None    # переход в проповедь / из неё: (кадр DMX, из которого едем, mono начала, секунды)
         self.sermon_from = None   # кадр DMX до проповеди: к нему возвращаемся, если шоу само света не даёт (HOLD)
         self.nwheel_test = False  # 24.12: nwheel — Mini Spot на Оповідача поверх шоу, подбор цвета
@@ -1796,7 +1799,7 @@ class Runner:
                 self.engine.apply(scene, fade=0, replace=True)
 
     def _sermon_frame(self):
-        self.status = "ПРОПОВЕДЬ"
+        self.status = self.sermon.title
         self._fog_was = False          # после проповеди дым, если нужен, стартует плавно с минимума
         try:
             scene = self.sermon.render(0.0, self.engine.rig)
@@ -1804,8 +1807,10 @@ class Runner:
                 scene = self._sermon_blend(scene)
             self.engine.apply(scene, fade=0, replace=True)
         except Exception as e:
+            s = self.sermon
             self.sermon, self.sermon_mix = None, (bytes(self.engine.output), time.monotonic(), 4.0)
-            self.say(f"!!! ошибка в проповеди: {e!r} — плавно назад к свету шоу")
+            self._sermon_close(s)
+            self.say(f"!!! ошибка ({s.title}): {e!r} — плавно назад к свету шоу")
 
     def _sermon_blend(self, scene):
         """Переход по каналам DMX: из того, что реально горело, в scene (None — в кадр до проповеди). Яркость и цвет
@@ -1854,14 +1859,38 @@ class Runner:
         except Exception as e:
             self.say(f"проповедь не включилась: {e!r}. Свет шоу не изменился.")
             return
+        self._sermon_enter(s, enter)
+        print(HELP)
+
+    def live_start(self, ip=None):
+        """Живая музыка (24.12, Michael): свет по мейну X32. Вход, выход и клавиши — те же, что у проповеди."""
+        s = None
+        try:
+            from live import HELP, Live          # только по команде: сбой здесь не мешает самому шоу
+            s = Live(self.engine, in_show=True, aim=type(self)._wl_aim, pos=self.show.pos, ip=ip)
+            s.render(0.0, self.engine.rig)
+            enter = float(s.fade.get("enter", 4))
+        except Exception as e:
+            self._sermon_close(s)
+            self.say(f"live не включился: {e!r}. Свет шоу не изменился.")
+            return
+        self._sermon_enter(s, enter)
+        print(HELP)
+
+    def _sermon_enter(self, s, enter):
         with self.lock:
             now_frame = bytes(self.engine.output)
             if self.sermon_mix is None:
                 self.sermon_from = now_frame
             self.sermon_mix = (now_frame, time.monotonic(), enter)
             self.sermon = s
-        self.say(f"ПРОПОВЕДЬ: плавно из текущего света за {enter:g} с. Часы шоу и LumenStage свет сейчас не меняют.")
-        print(HELP)
+        self.say(f"{s.title}: плавно из текущего света за {enter:g} с. Часы шоу и LumenStage свет сейчас не меняют.")
+
+    @staticmethod
+    def _sermon_close(s):
+        """Отпустить пульт X32 (у проповеди закрывать нечего). В своём потоке — кадры света не ждут сеть."""
+        if hasattr(s, "close"):
+            threading.Thread(target=s.close).start()
 
     def sermon_press(self, k):
         """Клавиша проповеди. False — проповедь закончена, свет плавно идёт назад к шоу."""
@@ -1874,7 +1903,8 @@ class Runner:
         with self.lock:
             self.sermon_mix = (bytes(self.engine.output), time.monotonic(), ln)
             self.sermon = None
-        self.say(f"проповедь закончена — за {ln:g} с назад к свету шоу")
+        self._sermon_close(s)
+        self.say(f"{s.title}: закончено — за {ln:g} с назад к свету шоу")
         return False
 
     def sermon_status(self):
@@ -2605,6 +2635,8 @@ class Runner:
                          else f"ОБЩАЯ сцена ВЫКЛ — назад к текущему свету за {ln:g} с")
         elif low in ("sermon", "проповедь", "проповідь"):
             self.sermon_start()
+        elif low.split()[:1] in (["live"], ["лайв"]):
+            self.live_start((low.split() + [None])[1])
         elif low.startswith("welcome gobo") or low.startswith("welcome rot"):
             # 23.12 (Michael): K200 во встрече — «мелкие кружочки по кругу» и вращение; слот на колесе подбирается на месте
             hc = ((sh.map.get("welcome") or {}).get("heads") or {}).get("k200") or {}
@@ -2877,6 +2909,7 @@ def main(engine):
     finally:
         r._stop.set()
         th.join(timeout=1)
+        r._sermon_close(r.sermon)
         if r.mtc:
             r.mtc.close()
         if r.lumen:

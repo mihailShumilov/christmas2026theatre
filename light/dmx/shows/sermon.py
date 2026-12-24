@@ -99,6 +99,8 @@ class Glide:
 
 
 class Sermon:
+    title = "ПРОПОВЕДЬ"
+
     def __init__(self, engine, in_show=False):
         """in_show — картинку берёт и показывает шоу постановки (render), переход в неё делает оно же."""
         self.in_show = in_show
@@ -299,8 +301,8 @@ def adapter_busy():
         return False
     for line in ps.splitlines():
         pid, _, c = line.strip().partition(" ")
-        light = "python" in c.lower() and (re.search(r"-m dmxlight (?!ports|patch)", c) or "sermon.py" in c)
-        if light and int(pid) != os.getpid() and "--sim" not in c and "--dry-run" not in c:
+        light = "python" in c.lower() and (re.search(r"-m dmxlight (?!ports|patch)", c) or re.search(r"(sermon|live)\.py", c))
+        if light and int(pid) != os.getpid() and "--sim" not in c and "--dry-run" not in c and "--check" not in c:
             return True
     return False
 
