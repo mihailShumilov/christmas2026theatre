@@ -1466,6 +1466,7 @@ class Runner:
         self.ls_base, self.ls_t0, self.ls_rate = None, None, 1.0
         self.ls_jumps, self.ls_state, self.ls_link = None, None, None
         self.ls_playing, self.ls_diff, self.ls_nudge = False, 0.0, 0.0
+        self.ls_other = None      # имя чужого (не постановка, не песня) файла LumenStage
         self.ls_watch, self.ls_watch_t = False, 0.0
         self.last_scene = {}
         self.full = []            # приборы на 100 % поверх шоу (команда full)
@@ -1579,6 +1580,19 @@ class Runner:
             self.status = "LumenStage: НЕТ СВЯЗИ — свет держится"
             self.ls_playing = False
             return self.last_t
+        pats = cfg.get("show_files") or []
+        if pats and m["name"]:
+            import fnmatch as _fn
+            if not any(_fn.fnmatch(self._norm_name(m["name"]), self._norm_name(p)) for p in pats):
+                # 24.12 (Michael): постановка — только файлы spektakl_proektor_*; чужой файл свет не двигает
+                if self.ls_other != m["name"]:
+                    self.ls_other = m["name"]
+                    self.say(f"LumenStage: файл «{m['name']}» — не постановка, свет держится")
+                self.status = f"LumenStage: «{m['name']}» — не постановка, свет держится"
+                self.ls_playing = False
+                self.ls_t0 = None
+                return self.last_t
+        self.ls_other = None
         st = m["state"]
         if st != self.ls_state:
             self.ls_state = st
