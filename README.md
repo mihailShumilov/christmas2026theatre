@@ -41,7 +41,7 @@ timing/                  данные таймлайна (снимок с Mac, ~
   retime-2026-12-23.md   то же после правок 23.12 (текущий таймлайн r11)
 tools/                   скрипты озвучки и сборки (render, restamp, rebuild_mix, fx, sub, relayout_r10, apply_r11, rebuild_mix_r11, retime_light, nina_tempo…)
 audio/
-  lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position; метки пока по r10, для r11 — restamp по timeline.csv)
+  lines/                 223 реплики, WAV 48 кГц с BWF-меткой времени (встают на место в Logic: To Recorded Position; метки по r10, кроме дорожек 06 и 12 (r12); для остальных — restamp по timeline.csv)
   scenes/                маркеры «СЦЕНА 1…10»
   fx/music2/             музыка S и переходы T — текущие, обработанные версии
   fx/music/              исходники музыки от генерации (до обработки)
