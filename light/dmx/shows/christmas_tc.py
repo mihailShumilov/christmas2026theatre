@@ -53,6 +53,8 @@
     welcome      ВСТРЕЧА: свет и лучи по залу, пока зал заполняется; сама уходит в начало по start / play в LumenStage
                  (welcome off; welcome 80 — яркость 80 %; welcome x1.5 — лучи быстрее;
                  welcome gobo — следующее гобо K200 / welcome gobo 60; welcome rot 90 — вращение гобо, 0 — стоп)
+    nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
+                 nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
     bo           BLACKOUT (ещё раз — вернуть)
     m 80         grand master 80 %
@@ -136,6 +138,10 @@ def parse_time(s: str) -> float:
 class Show:
     def __init__(self):
         self.map = _load("rig_map.yaml")
+        lp = os.path.join(DIR, "local.yaml")      # 24.12: подобрано на месте командой nwheel (beam_slots)
+        if os.path.exists(lp):
+            loc = _load("local.yaml") or {}
+            self.map.setdefault("beam_slots", {}).update(loc.get("beam_slots") or {})
         self.pos = _load("positions.yaml")
         raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
         self.cues_raw = self._rename(raw["cues"]) + [dict(c) for c in (self.map.get("extra_cues") or [])]
@@ -1470,6 +1476,7 @@ class Runner:
         self.ls_watch, self.ls_watch_t = False, 0.0
         self.last_scene = {}
         self.full = []            # приборы на 100 % поверх шоу (команда full)
+        self.nwheel_test = False  # 24.12: nwheel — Mini Spot на Оповідача поверх шоу, подбор цвета
         os.makedirs(os.path.join(DIR, "logs"), exist_ok=True)
         self.log = open(os.path.join(DIR, "logs", _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S.log")), "a",
                         encoding="utf-8")
@@ -1728,6 +1735,14 @@ class Runner:
                     if name in self.show.map.get("heads_open", ("spot", "k200")):
                         d.update(color_wheel=0, gobo=0)
                     scene[name] = d
+            if self.nwheel_test and not self.blackout:
+                sh = self.show
+                bfx = sh.map["beam"]
+                nf = sh.map.get("narr_follow") or {}
+                pan, tilt = sh.P("beam", "NARR", getattr(sh, "homes", {}).get(bfx) or (0, 0))
+                scene[bfx] = {"dimmer": float(nf.get("beam_level", 0.7)), "pan": pan, "tilt": tilt, "gobo": 0,
+                              "color_wheel": sh.map["beam_slots"].get(nf.get("beam_color", "WHITE"), 0),
+                              "auto_mode": 0, "control": 0, "ring": 0}
             self.last_scene = scene
         self.engine.apply(scene, fade=0, replace=True)
 
@@ -2337,6 +2352,37 @@ class Runner:
                     else:
                         self.full += [n for n in names if n not in self.full]
                         self.say(f"full {arg}: {', '.join(names)} на 100 % поверх шоу (ещё раз full {arg} — выкл)")
+        elif low == "nwheel" or low.startswith("nwheel "):
+            # 24.12 (Michael): Mini Spot на Оповідача — оранжевым, в тон K200. Слот колеса подобрать на месте.
+            arg = low[6:].strip()
+            nf = sh.map.get("narr_follow") or {}
+            key = nf.get("beam_color", "WHITE")
+            slots = sh.map.setdefault("beam_slots", {})
+            steps = [0, 19, 38, 56, 75, 93, 112, 130]
+            if arg == "off":
+                self.nwheel_test = False
+                self.say(f"nwheel: проверка выкл; Оповідач лучом Mini Spot — колесо {slots.get(key, 0)} ({key})")
+                return
+            if arg == "":
+                cur = int(slots.get(key, 0))
+                v = steps[(steps.index(cur) + 1) % len(steps)] if (self.nwheel_test and cur in steps) else cur
+            else:
+                try:
+                    v = max(0, min(139, int(arg)))
+                except ValueError:
+                    self.say("nwheel — следующий цвет, nwheel 56 — значение колеса 0–139, nwheel off — выкл")
+                    return
+            slots[key] = v
+            self.nwheel_test = True
+            try:
+                with open(os.path.join(DIR, "local.yaml"), "w", encoding="utf-8") as f:
+                    f.write("# подобрано на месте (команда nwheel); перекрывает rig_map.yaml → beam_slots\n")
+                    yaml.safe_dump({"beam_slots": {key: v}}, f, allow_unicode=True)
+                saved = "сохранено"
+            except OSError as e:
+                saved = f"НЕ сохранено: {e}"
+            self.say(f"nwheel: Mini Spot на Оповідаче, колесо {v} ({saved}). Enter-ом не нужно; "
+                     f"nwheel — следующий, nwheel {v + 4} — точнее, nwheel off — выкл")
         elif low == "lw":
             self.ls_watch = not self.ls_watch
             self.say("строка LumenStage раз в секунду ВКЛ (lw — выкл)" if self.ls_watch else "строка LumenStage ВЫКЛ")
