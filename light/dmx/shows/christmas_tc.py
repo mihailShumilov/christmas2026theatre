@@ -60,7 +60,7 @@
                  вручную). Из текущего света плавно; клавиши без Enter: a автомат, 0–3 настроение самому, c цвета,
                  q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
     kgobo        гобо K200 для переезда «окон»: kgobo — следующее (на K_NARR поверх шоу), kgobo 60 — точно,
-                 kgobo f — следующее фиксированное, kgobo f60 — точно, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
+                 kgobo f — следующее фиксированное, kgobo f60 — точно, kgobo focus 160 / kgobo zoom 200, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
     glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим облаком кружков и сводится на человеке (вкл/выкл)
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
@@ -2780,6 +2780,19 @@ class Runner:
                 g["prism"] = 0 if int(g.get("prism", 210)) else 210
                 _save_local("glide", {"prism": g["prism"]})
                 self.say(f"kgobo: призма в переезде {'ВКЛ (4 копии, медленно по часовой)' if g['prism'] else 'ВЫКЛ'} (сохранено)")
+                return
+            if arg.startswith("focus") or arg.startswith("zoom"):   # kgobo focus 160 / kgobo zoom 200 — резкость рисунка
+                key = "cloud_focus" if arg.startswith("focus") else "spread_zoom"
+                try:
+                    v = max(0, min(255, int(arg.split()[1])))
+                except (IndexError, ValueError):
+                    self.say("kgobo focus 160 — фокус кружков, kgobo zoom 200 — зум (0–255)")
+                    return
+                g[key] = v
+                if self.kgobo_test is None:
+                    self.kgobo_test = int(g.get("gobo", 30))
+                _save_local("glide", {key: v})
+                self.say(f"kgobo: {'фокус' if key == 'cloud_focus' else 'зум'} {v} (сохранено)")
                 return
             if arg.startswith("f"):                   # kgobo f60 — колесо ФИКСИРОВАННЫХ гобо (вращающееся — открыто)
                 try:
