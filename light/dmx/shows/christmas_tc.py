@@ -60,7 +60,7 @@
                  вручную). Из текущего света плавно; клавиши без Enter: a автомат, 0–3 настроение самому, c цвета,
                  q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
     kgobo        гобо K200 для переезда «окон»: kgobo — следующее (на K_NARR поверх шоу), kgobo 60 — точно,
-                 kgobo f60 — фиксированное гобо, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
+                 kgobo f — следующее фиксированное, kgobo f60 — точно, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
     glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим облаком кружков и сводится на человеке (вкл/выкл)
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
@@ -1508,7 +1508,7 @@ def glide_scene(show, t, master, cur=None):
         b_lvl, b_dur = float(br.get("level", 0.85)), float(br.get("dur", 1.0))
         gobo, grot, prism = int(cfg.get("gobo", 30)), int(cfg.get("gobo_rotation", 90)), int(cfg.get("prism", 210))
         gfix = int(cfg.get("gobo_fixed", 0))      # если «кружки по окружности» окажутся на колесе фиксированных гобо
-        zs, ipt = int(cfg.get("spread_zoom", 0)), int(cfg.get("iris_point", 235))
+        zs, ipt = int(cfg.get("spread_zoom", 128)), int(cfg.get("iris_point", 235))
         def opt(st):
             r = st["raw"]
             return {"zoom": int(r[2]), "iris": int(r[3]), "focus": int(r[4])} if len(r) >= 5 else {"zoom": 128, "iris": 0, "focus": 128}
@@ -1563,7 +1563,7 @@ def glide_scene(show, t, master, cur=None):
                 if nxt is None or x < D - cv:                            # облако: ирис открыт, зум — разлёт
                     p = scurve((x - sc) / 0.5)
                     d.update(iris=round(ipt * (1 - p)), zoom=round(oa.get("zoom", 128) + (zs - oa.get("zoom", 128)) * p),
-                             focus=ob.get("focus", 128))
+                             focus=round(oa.get("focus", 128) + (int(cfg.get("cloud_focus", 128)) - oa.get("focus", 128)) * p))
                 else:                                                    # сведение: зум к точке, ирис почти в точку
                     p = scurve((x - (D - cv)) / max(0.1, cv - 0.15))
                     d.update(iris=round(ipt * p), zoom=round(zs + (ob.get("zoom", 128) - zs) * p),
@@ -1975,8 +1975,8 @@ class Runner:
                               "color": sh.palettes.get("WHITE"), "color_wheel": sh.map["spot_head"].get("wheel", 0),
                               "gobo": int(g.get("gobo", 30)), "gobo_rotation": int(g.get("gobo_rotation", 90)),
                               "gobo_fixed": int(g.get("gobo_fixed", 0)),
-                              "prism": int(g.get("prism", 210)), "iris": 0, "zoom": int(g.get("spread_zoom", 0)),
-                              **{k: v for k, v in sh.optics("spot", "K_NARR").items() if k == "focus"}}
+                              "prism": int(g.get("prism", 210)), "iris": 0, "zoom": int(g.get("spread_zoom", 128)),
+                              "focus": int(g.get("cloud_focus", 128))}      # как во встрече: зум и фокус 128
             self.last_scene = scene
         self._out(scene)
 
@@ -2783,7 +2783,9 @@ class Runner:
                 return
             if arg.startswith("f"):                   # kgobo f60 — колесо ФИКСИРОВАННЫХ гобо (вращающееся — открыто)
                 try:
-                    v = max(0, min(255, int(arg[1:] or 0)))
+                    curf = int(g.get("gobo_fixed", 0))
+                    v = (slots[(slots.index(curf) + 1) % len(slots)] if curf in slots else slots[0]) if arg == "f" \
+                        else max(0, min(255, int(arg[1:])))
                 except ValueError:
                     self.say("kgobo f60 — фиксированное гобо 60, kgobo f0 — убрать")
                     return
