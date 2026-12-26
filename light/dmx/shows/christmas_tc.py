@@ -2557,6 +2557,11 @@ class Runner:
             for a, b, _, pk, rp in self.show.fog_spans:
                 if a <= t < b:
                     peak, ramp, x_span = pk, rp, t - a
+                    g = getattr(self, "fog_gain", 1.0)     # 26.12: «fog 50%» — тише/меньше по расписанию на месте
+                    if g <= 0:
+                        peak = None
+                    elif g != 1.0 and pk > start:
+                        peak = int(round(start + (pk - start) * g))
                     break
         on = peak is not None
         if on:
@@ -3002,10 +3007,18 @@ class Runner:
         elif low == "fog":
             self.fog_on = not self.fog_on
             self.say("дым ВКЛ" if self.fog_on else "дым ВЫКЛ (по расписанию и вручную)")
+        elif low.startswith("fog ") and low.rstrip().endswith("%"):
+            try:
+                g = max(0, min(200, int(low[4:].strip().rstrip("%")))) / 100
+            except ValueError:
+                self.say("fog 50% — дым по расписанию слабее (выше минимума 80 — вдвое), fog 0% — без расписания, fog 100% — как задано")
+                return
+            self.fog_gain = g
+            self.say(f"дым по расписанию: {int(g * 100)} % от заданного (ручной fog N — как есть)")
         elif low.startswith("fog "):
             try:
                 parts = low[4:].split()
-                n = max(0.5, min(10.0, float(parts[0])))
+                n = max(0.5, min(30.0, float(parts[0])))
                 fc = sh.map.get("fog") or {}
                 lvl = int(parts[1]) if len(parts) > 1 else int(fc.get("value", 255))
                 lvl = max(1, min(255, lvl))
