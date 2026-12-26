@@ -59,6 +59,7 @@
     live         ЖИВАЯ МУЗЫКА: свет сам идёт за мейном Behringer X32 (по сети, пульт ищет сам; live 192.168.1.50 — адрес
                  вручную). Из текущего света плавно; клавиши без Enter: a автомат, 0–3 настроение самому, c цвета,
                  q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
+    glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим облаком кружков и сводится на человеке (вкл/выкл)
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
@@ -204,6 +205,7 @@ class Show:
                 return None
             return ta, tb
         self._nd_skip = [r for r in (_rng(*x) for x in (self.map.get("narr_dim") or {}).get("skip") or []) if r]
+        self.glides = []          # 26.12: «окна» подряд — K200 переезжает горящим облаком кружков (rig_map glide)
         self._vscale = []
         split = self.map.get("split", {})
         for item in (self.map.get("video_scale") or []):
@@ -217,6 +219,7 @@ class Show:
                 self._vscale.append((r[0], r[1], dd, float(item[3]) if len(item) > 3 else 0.0))
         self.pulse_gain, self.pulses_on = float(self.map.get("video", {}).get("gain", 1.0)), True
         self._compile()
+        self.glides = build_glides(self)
         self.video = Video(self)
         self.effects = Effects(self)
 
@@ -1391,6 +1394,168 @@ def blind_flash(show, scene: dict, t: float):
                 s["dimmer"] = s.get("dimmer", 0.0)
 
 
+# ============================== ПЕРЕЕЗД ЛУЧА ПО «ОКНАМ» (26.12) ==============================
+# Michael 26.12: в «окнах» внимание уходило на видео. Луч K200 не гаснет между людьми: от Оповідача уходит в зал,
+# по дороге рассыпается на медленно кружащиеся кружки (гобо + призма), на подходе стягивается зумом и ирисом
+# в точку, рывок гобо/призмы спрятан в почти закрытом ирисе, и луч раскрывается на человеке перед его словами.
+# После последнего — так же плавно назад на сцену (к Оповідачу, левый угол) и гаснет.
+def _glide_rep(a, b, lim_p=270.0, lim_t=135.0):
+    """Представление точки b (pan, tilt), ближайшее к a: (p+360k, t) или (p+180+360k, −t) в пределах мотора."""
+    best = None
+    for pp, tt in ((b[0], b[1]), (b[0] + 180, -b[1])):
+        for k in (-2, -1, 0, 1, 2):
+            q = pp + 360 * k
+            if abs(q) > lim_p or abs(tt) > lim_t:
+                continue
+            d = max(abs(q - a[0]), abs(tt - a[1]))
+            if best is None or d < best[0]:
+                best = (d, (q, tt))
+    return best[1] if best else (b[0], b[1])
+
+
+def _ease_trap(x, a=0.25):
+    """0..1 → 0..1: разгон a, ровная скорость, торможение a (пик скорости ≈ 1/(1−a) от средней)."""
+    x = 0.0 if x <= 0 else 1.0 if x >= 1 else x
+    v = 1.0 / (1.0 - a)
+    if x < a:
+        return v * x * x / (2 * a)
+    if x > 1 - a:
+        return 1.0 - v * (1 - x) ** 2 / (2 * a)
+    return v * (x - a / 2)
+
+
+def build_glides(show):
+    cfg = show.map.get("glide") or {}
+    out = []
+    if not cfg.get("enabled", True):
+        return out
+    byid = {c["id"]: c for c in show.timed}
+    hfx = show.map["spot_head"].get("fixture")
+    home = getattr(show, "homes", {}).get(hfx) or (0, 0)
+    hnw = show.head_narr_windows()
+    for blk in cfg.get("blocks") or []:
+        stops = []
+        for cid in blk["cues"]:
+            c, off = byid.get(cid), byid.get(cid + ".9")
+            if c is None or off is None:
+                show.errors.append(f"glide: нет сигнала {cid} или {cid}.9")
+                stops = []
+                break
+            sp = str((c.get("state") or {}).get("SPOT", ""))
+            pt = sp.split("@")[1].strip() if "@" in sp else None
+            lvl = float(sp.split()[0]) / 100 if sp[:1].isdigit() else 0.7
+            key = f"{pt}.{c.get('scene')}" if pt and show._pos_raw("spot", f"{pt}.{c.get('scene')}") else pt
+            raw = show._pos_raw("spot", key)
+            if raw is None:
+                show.warnings.append(f"glide {cid}: точка {key} не наведена — блок без переезда")
+                stops = []
+                break
+            late = float(cfg.get("arrive_late", 0.4))   # сигнал ТЗ стоит за ≈0,8 с до слов — приходим за ≈0,4 с
+            stops.append({"id": cid, "on": c["time"] + late, "off": off["time"], "lvl": lvl, "raw": list(raw), "key": key})
+        if not stops:
+            continue
+        frm = blk.get("from", "K_NARR")
+        fr = show._pos_raw("spot", frm) or list(home)
+        # уходим, когда Оповідач договорил (второй луч K200 гаснет), но не раньше чем за max_travel до первого
+        first = stops[0]["on"]
+        wins = [b for a, b, *_ in hnw if b <= first and first - b < 20]
+        leave0 = max(wins) if wins else first - 3.0
+        leave0 = max(leave0, first - float(cfg.get("max_travel", 14)))
+        start = {"id": frm, "on": leave0 - 0.5, "off": leave0, "lvl": float(show.map["narr_follow"].get("beam_level", 0.7)),
+                 "raw": list(fr), "key": frm, "narr": True}
+        seq = [start] + stops
+        # представления pan/tilt по цепочке — без скачков между соседями
+        seq[0]["pt"] = (float(fr[0]), float(fr[1]))
+        for i in range(1, len(seq)):
+            seq[i]["pt"] = _glide_rep(seq[i - 1]["pt"], (float(seq[i]["raw"][0]), float(seq[i]["raw"][1])))
+        back = blk.get("back", frm)
+        braw = show._pos_raw("spot", back) or list(home)
+        bpt = _glide_rep(seq[-1]["pt"], (float(braw[0]), float(braw[1])))
+        bt = float(cfg.get("back_time", 3.5))
+        end = seq[-1]["off"] + bt
+        out.append({"seq": seq, "t0": leave0, "t1": end, "back": {"pt": bpt, "raw": list(braw), "t": bt},
+                    "name": blk.get("name", stops[0]["id"])})
+    return out
+
+
+def glide_scene(show, t, master, cur=None):
+    """K200 на время блока «окон» → dict прибора или None (вне блока)."""
+    cfg = show.map.get("glide") or {}
+    for g in show.glides:
+        if not (g["t0"] <= t <= g["t1"]):
+            continue
+        seq = g["seq"]
+        hfx = show.map["spot_head"].get("fixture")
+        wheel = show.map["spot_head"].get("wheel", 0)
+        lt = float(cfg.get("level_travel", 0.6))
+        br = cfg.get("breath") or {}
+        b_lvl, b_dur = float(br.get("level", 0.85)), float(br.get("dur", 1.0))
+        gobo, grot, prism = int(cfg.get("gobo", 30)), int(cfg.get("gobo_rotation", 90)), int(cfg.get("prism", 210))
+        zs, ipt = int(cfg.get("spread_zoom", 0)), int(cfg.get("iris_point", 235))
+        def opt(st):
+            r = st["raw"]
+            return {"zoom": int(r[2]), "iris": int(r[3]), "focus": int(r[4])} if len(r) >= 5 else {"zoom": 128, "iris": 0, "focus": 128}
+        base = {"color": show.palettes.get("WHITE"), "color_wheel": wheel, "gobo_rotation": 0}
+        # где мы: на человеке (on..off) или в дороге (off_i..on_{i+1}), или возврат
+        for i, st in enumerate(seq):
+            nxt = seq[i + 1] if i + 1 < len(seq) else None
+            if not st.get("narr") and st["on"] <= t < st["off"]:          # держим на человеке
+                o = opt(st)
+                x = t - st["on"]
+                lvl = st["lvl"]
+                if x < 0.4:                                              # раскрытие после сведения
+                    p = scurve(x / 0.4)
+                    o["iris"] = round(ipt + (o["iris"] - ipt) * p)
+                    lvl = lt + (b_lvl - lt) * p
+                elif x < 0.4 + b_dur:
+                    lvl = b_lvl
+                elif x < 0.9 + b_dur:
+                    lvl = b_lvl + (st["lvl"] - b_lvl) * scurve((x - 0.4 - b_dur) / 0.5)
+                return {**base, "dimmer": lvl * master, "pan": st["pt"][0], "tilt": st["pt"][1], "gobo": 0, "prism": 0, **o}
+            a_t = st["off"]
+            b_t = nxt["on"] if nxt else st["off"] + g["back"]["t"]
+            if a_t <= t <= b_t or (st.get("narr") and t < a_t):
+                if st.get("narr") and t < a_t:
+                    t = a_t
+                D = max(0.3, b_t - a_t)
+                sc = min(float(cfg.get("scatter", 0.35)), 0.2 * D)
+                cv = min(float(cfg.get("converge", 1.2)), 0.45 * D) if nxt else 0.0
+                x = t - a_t
+                pa, pb = st["pt"], (nxt["pt"] if nxt else g["back"]["pt"])
+                oa = opt(st) if not st.get("narr") else (dict(zip(OPTICS, st["raw"][2:5])) if len(st["raw"]) >= 5 else {"zoom": 128, "iris": 0, "focus": 128})
+                ob = opt(nxt) if nxt else oa
+                mv = _ease_trap(x / max(0.1, D - 0.15))
+                pan = pa[0] + (pb[0] - pa[0]) * mv
+                tilt = pa[1] + (pb[1] - pa[1]) * mv
+                d = {**base, "pan": pan, "tilt": tilt}
+                if x < sc:                                               # сжаться в точку на месте, потом вставить гобо/призму
+                    p = scurve(x / sc)
+                    l0 = st["lvl"] * master
+                    if st.get("narr") and cur and cur.get("dimmer") is not None:
+                        l0 = float(cur["dimmer"])                      # с Оповідача — с того уровня, что сейчас
+                    d.update(dimmer=l0 + (lt * master - l0) * p, gobo=0, prism=0,
+                             iris=round(oa.get("iris", 0) + (ipt - oa.get("iris", 0)) * p),
+                             zoom=oa.get("zoom", 128), focus=oa.get("focus", 128))
+                    return d
+                lvl = lt
+                if not nxt:                                              # возврат на сцену: гаснем во второй половине
+                    lvl = lt * (1 - scurve((x - D / 2) / (D / 2)))
+                d.update(dimmer=lvl * master, gobo_rotation=grot)
+                pin = x >= D - 0.15 and nxt is not None                  # в почти точке — гобо/призма выходят
+                d.update(gobo=0 if pin else gobo, prism=0 if pin else prism)
+                if nxt is None or x < D - cv:                            # облако: ирис открыт, зум — разлёт
+                    p = scurve((x - sc) / 0.5)
+                    d.update(iris=round(ipt * (1 - p)), zoom=round(oa.get("zoom", 128) + (zs - oa.get("zoom", 128)) * p),
+                             focus=ob.get("focus", 128))
+                else:                                                    # сведение: зум к точке, ирис почти в точку
+                    p = scurve((x - (D - cv)) / max(0.1, cv - 0.15))
+                    d.update(iris=round(ipt * p), zoom=round(zs + (ob.get("zoom", 128) - zs) * p),
+                             focus=ob.get("focus", 128))
+                return d
+        return None
+    return None
+
+
 def _mix(a: dict, b: dict, p: float) -> dict:
     p = max(0.0, min(1.0, p))
     return {k: a.get(k, 0) * (1 - p) + b.get(k, 0) * p for k in set(a) | set(b)}
@@ -1439,6 +1604,10 @@ def final_scene(show, st, t, anim, master=1.0):
                 scene[hfx] = {"dimmer": dim, "pan": pan, "tilt": tilt, "color": show.palettes.get("WHITE"),
                               "color_wheel": show.map["spot_head"].get("wheel", 0), **show.optics("spot", "K_NARR")}
                 break
+    if t is not None and hfx and getattr(show, "glides", None):
+        gd = glide_scene(show, t, master, scene.get(hfx))
+        if gd is not None:
+            scene[hfx] = gd
     if st.get("_video") and st["_video"][2] > 0:
         # контровой во время клипа — только видео-слой (эффекты его не трогают);
         # на тех же приборах остаётся HTP с другими группами (крест на bar1 в сцене 8)
@@ -2570,6 +2739,13 @@ class Runner:
                 saved = f"НЕ сохранено: {e}"
             self.say(f"nwheel: Mini Spot на Оповідаче, колесо {v} ({saved}); "
                      f"nwheel — следующий, nwheel {v + 4} — точнее, nwheel off — выкл")
+        elif low in ("glide", "glide on", "glide off"):
+            # 26.12: переезд луча K200 по «окнам» облаком кружков (rig_map glide) — вкл/выкл на месте
+            on = (low == "glide on") or (low == "glide" and not sh.glides)
+            with self.lock:
+                sh.glides = build_glides(sh) if on else []
+            self.say("glide: " + ("ВКЛ — в «окнах» луч K200 переезжает горящим (кружки → точка на человеке)" if on
+                                  else "ВЫКЛ — «окна» как раньше: луч гаснет и переезжает в темноте"))
         elif low == "lw":
             self.ls_watch = not self.ls_watch
             self.say("строка LumenStage раз в секунду ВКЛ (lw — выкл)" if self.ls_watch else "строка LumenStage ВЫКЛ")
