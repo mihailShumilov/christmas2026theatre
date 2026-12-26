@@ -59,6 +59,8 @@
     live         ЖИВАЯ МУЗЫКА: свет сам идёт за мейном Behringer X32 (по сети, пульт ищет сам; live 192.168.1.50 — адрес
                  вручную). Из текущего света плавно; клавиши без Enter: a автомат, 0–3 настроение самому, c цвета,
                  q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
+    kgobo        гобо K200 для переезда «окон»: kgobo — следующее (на K_NARR поверх шоу), kgobo 60 — точно,
+                 kgobo f60 — фиксированное гобо, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
     glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим облаком кружков и сводится на человеке (вкл/выкл)
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
@@ -109,6 +111,19 @@ def _load(name):
         return yaml.safe_load(f)
 
 
+def _save_local(section, values):
+    """Подобранное на месте (nwheel, kgobo) → shows/christmas_tc/local.yaml, с сохранением остального."""
+    lp = os.path.join(DIR, "local.yaml")
+    loc = {}
+    if os.path.exists(lp):
+        with open(lp, encoding="utf-8") as f:
+            loc = yaml.safe_load(f) or {}
+    loc.setdefault(section, {}).update(values)
+    with open(lp, "w", encoding="utf-8") as f:
+        f.write("# подобрано на месте (команды nwheel, kgobo); перекрывает rig_map.yaml\n")
+        yaml.safe_dump(loc, f, allow_unicode=True)
+
+
 def _pick(spec, default):
     """Путь из rig_map files: строка или список — берётся первый существующий файл.
     Так один rig_map работает и в репо (light/*.yaml), и в отдельной папке (копии рядом)."""
@@ -150,6 +165,7 @@ class Show:
         if os.path.exists(lp):
             loc = _load("local.yaml") or {}
             self.map.setdefault("beam_slots", {}).update(loc.get("beam_slots") or {})
+            self.map.setdefault("glide", {}).update(loc.get("glide") or {})
         self.pos = _load("positions.yaml")
         raw = _load(_pick(self.map.get("files", {}).get("cues"), "cues.yaml"))
         self.cues_raw = self._rename(raw["cues"]) + [dict(c) for c in (self.map.get("extra_cues") or [])]
@@ -1491,11 +1507,12 @@ def glide_scene(show, t, master, cur=None):
         br = cfg.get("breath") or {}
         b_lvl, b_dur = float(br.get("level", 0.85)), float(br.get("dur", 1.0))
         gobo, grot, prism = int(cfg.get("gobo", 30)), int(cfg.get("gobo_rotation", 90)), int(cfg.get("prism", 210))
+        gfix = int(cfg.get("gobo_fixed", 0))      # если «кружки по окружности» окажутся на колесе фиксированных гобо
         zs, ipt = int(cfg.get("spread_zoom", 0)), int(cfg.get("iris_point", 235))
         def opt(st):
             r = st["raw"]
             return {"zoom": int(r[2]), "iris": int(r[3]), "focus": int(r[4])} if len(r) >= 5 else {"zoom": 128, "iris": 0, "focus": 128}
-        base = {"color": show.palettes.get("WHITE"), "color_wheel": wheel, "gobo_rotation": 0}
+        base = {"color": show.palettes.get("WHITE"), "color_wheel": wheel, "gobo_rotation": 0, "gobo_fixed": 0}
         # где мы: на человеке (on..off) или в дороге (off_i..on_{i+1}), или возврат
         for i, st in enumerate(seq):
             nxt = seq[i + 1] if i + 1 < len(seq) else None
@@ -1542,7 +1559,7 @@ def glide_scene(show, t, master, cur=None):
                     lvl = lt * (1 - scurve((x - D / 2) / (D / 2)))
                 d.update(dimmer=lvl * master, gobo_rotation=grot)
                 pin = x >= D - 0.15 and nxt is not None                  # в почти точке — гобо/призма выходят
-                d.update(gobo=0 if pin else gobo, prism=0 if pin else prism)
+                d.update(gobo=0 if pin else gobo, prism=0 if pin else prism, gobo_fixed=0 if pin else gfix)
                 if nxt is None or x < D - cv:                            # облако: ирис открыт, зум — разлёт
                     p = scurve((x - sc) / 0.5)
                     d.update(iris=round(ipt * (1 - p)), zoom=round(oa.get("zoom", 128) + (zs - oa.get("zoom", 128)) * p),
@@ -1674,7 +1691,8 @@ class Runner:
         self.sermon = None        # 24.12 (Michael): проповедь (shows/sermon.py) или живая музыка (shows/live.py) вместо света шоу; None — выкл
         self.sermon_mix = None    # переход в проповедь / из неё: (кадр DMX, из которого едем, mono начала, секунды)
         self.sermon_from = None   # кадр DMX до проповеди: к нему возвращаемся, если шоу само света не даёт (HOLD)
-        self.nwheel_test = False  # 24.12: nwheel — Mini Spot на Оповідача поверх шоу, подбор цвета
+        self.nwheel_test = False
+        self.kgobo_test = None    # 26.12: kgobo — K200 с гобо переезда поверх шоу  # 24.12: nwheel — Mini Spot на Оповідача поверх шоу, подбор цвета
         os.makedirs(os.path.join(DIR, "logs"), exist_ok=True)
         self.log = open(os.path.join(DIR, "logs", _dt.datetime.now().strftime("%Y-%m-%d_%H%M%S.log")), "a",
                         encoding="utf-8")
@@ -1948,6 +1966,17 @@ class Runner:
                 scene[bfx] = {"dimmer": float(nf.get("beam_level", 0.7)), "pan": pan, "tilt": tilt, "gobo": 0,
                               "color_wheel": sh.map["beam_slots"].get(nf.get("beam_color", "WHITE"), 0),
                               "auto_mode": 0, "control": 0, "ring": 0}
+            if self.kgobo_test is not None and not self.blackout:
+                sh = self.show
+                hfx = sh.map["spot_head"].get("fixture")
+                g = sh.map.get("glide") or {}
+                pan, tilt = sh.P("spot", "K_NARR", getattr(sh, "homes", {}).get(hfx) or (0, 0))
+                scene[hfx] = {"dimmer": float(g.get("level_travel", 0.6)), "pan": pan, "tilt": tilt,
+                              "color": sh.palettes.get("WHITE"), "color_wheel": sh.map["spot_head"].get("wheel", 0),
+                              "gobo": int(g.get("gobo", 30)), "gobo_rotation": int(g.get("gobo_rotation", 90)),
+                              "gobo_fixed": int(g.get("gobo_fixed", 0)),
+                              "prism": int(g.get("prism", 210)), "iris": 0, "zoom": int(g.get("spread_zoom", 0)),
+                              **{k: v for k, v in sh.optics("spot", "K_NARR").items() if k == "focus"}}
             self.last_scene = scene
         self._out(scene)
 
@@ -2731,14 +2760,58 @@ class Runner:
             slots[key] = v
             self.nwheel_test = True
             try:
-                with open(os.path.join(DIR, "local.yaml"), "w", encoding="utf-8") as f:
-                    f.write("# подобрано на месте (команда nwheel); перекрывает rig_map.yaml → beam_slots\n")
-                    yaml.safe_dump({"beam_slots": {key: v}}, f, allow_unicode=True)
+                _save_local("beam_slots", {key: v})
                 saved = "сохранено"
             except OSError as e:
                 saved = f"НЕ сохранено: {e}"
             self.say(f"nwheel: Mini Spot на Оповідаче, колесо {v} ({saved}); "
                      f"nwheel — следующий, nwheel {v + 4} — точнее, nwheel off — выкл")
+        elif low == "kgobo" or low.startswith("kgobo "):
+            # 26.12 (Michael): в переезде «окон» нужно гобо «много мелких кружков по окружности» — подобрать на приборе
+            arg = low[5:].strip()
+            g = sh.map.setdefault("glide", {})
+            slots = [int(x) for x in ((sh.map.get("welcome") or {}).get("heads", {}).get("k200", {}).get("gobo_slots")
+                                      or [30, 60, 90, 120, 150, 175, 195])]
+            if arg == "off":
+                self.kgobo_test = None
+                self.say(f"kgobo: проверка выкл; в «окнах» гобо {g.get('gobo', 30)}, призма {g.get('prism', 210)}")
+                return
+            if arg == "prism":
+                g["prism"] = 0 if int(g.get("prism", 210)) else 210
+                _save_local("glide", {"prism": g["prism"]})
+                self.say(f"kgobo: призма в переезде {'ВКЛ (4 копии, медленно по часовой)' if g['prism'] else 'ВЫКЛ'} (сохранено)")
+                return
+            if arg.startswith("f"):                   # kgobo f60 — колесо ФИКСИРОВАННЫХ гобо (вращающееся — открыто)
+                try:
+                    v = max(0, min(255, int(arg[1:] or 0)))
+                except ValueError:
+                    self.say("kgobo f60 — фиксированное гобо 60, kgobo f0 — убрать")
+                    return
+                g["gobo_fixed"], self.kgobo_test = v, v
+                if v:
+                    g["gobo"] = 0
+                _save_local("glide", {"gobo_fixed": v, "gobo": g.get("gobo", 30)})
+                self.say(f"kgobo: фиксированное гобо {v}" + (" (вращающееся — открыто)" if v else "") + " — сохранено")
+                return
+            cur = int(g.get("gobo", 30))
+            if arg == "":
+                v = slots[(slots.index(cur) + 1) % len(slots)] if (self.kgobo_test is not None and cur in slots) else cur
+            else:
+                try:
+                    v = max(0, min(255, int(arg)))
+                except ValueError:
+                    self.say("kgobo — следующее гобо, kgobo 60 — точно, kgobo prism — призма вкл/выкл, kgobo off — выкл")
+                    return
+            g["gobo"], g["gobo_fixed"] = v, 0
+            self.kgobo_test = v
+            try:
+                _save_local("glide", {"gobo": v, "gobo_fixed": 0})
+                saved = "сохранено"
+            except OSError as e:
+                saved = f"НЕ сохранено: {e}"
+            n = slots.index(v) + 1 if v in slots else "?"
+            self.say(f"kgobo: K200 на K_NARR, вращающееся гобо {v} (№{n} из {len(slots)}, {saved}); "
+                     f"kgobo — следующее, kgobo {v + 5} — точнее, kgobo prism — призма, kgobo off — выкл")
         elif low in ("glide", "glide on", "glide off"):
             # 26.12: переезд луча K200 по «окнам» облаком кружков (rig_map glide) — вкл/выкл на месте
             on = (low == "glide on") or (low == "glide" and not sh.glides)
