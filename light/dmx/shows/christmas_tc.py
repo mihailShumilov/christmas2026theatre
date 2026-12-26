@@ -61,7 +61,7 @@
                  q q — плавно назад к свету шоу. Часы шоу и LumenStage в это время свет не меняют
     kgobo        гобо K200 для переезда «окон»: kgobo — следующее (на K_NARR поверх шоу), kgobo 60 — точно,
                  kgobo f — следующее фиксированное, kgobo f60 — точно, kgobo focus 160 / kgobo zoom 200, kgobo rot 200 — вращение, kgobo prism — призма вкл/выкл, kgobo off — выкл (→ local.yaml)
-    glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим облаком кружков и сводится на человеке (вкл/выкл)
+    glide        «окна» сц.2 и сц.9: луч K200 переезжает горящим от человека к человеку (вкл/выкл); glide 80 — яркость в дороге
     nwheel       цвет луча Mini Spot на Оповідаче: nwheel — следующий цвет колеса, nwheel 56 — точно,
                  nwheel off — выкл проверки (значение сохраняется в shows/christmas_tc/local.yaml)
     alarm        ТРЕВОГА: всё белое, игнорировать таймкод (ещё раз — отмена)
@@ -1508,7 +1508,12 @@ def glide_scene(show, t, master, cur=None):
         b_lvl, b_dur = float(br.get("level", 0.85)), float(br.get("dur", 1.0))
         gobo, grot, prism = int(cfg.get("gobo", 30)), int(cfg.get("gobo_rotation", 90)), int(cfg.get("prism", 210))
         gfix = int(cfg.get("gobo_fixed", 0))      # если «кружки по окружности» окажутся на колесе фиксированных гобо
+        if str(cfg.get("style", "cloud")) == "beam":   # 26.12 (режиссёр): без гобо — узкий яркий луч, на человеке — его параметры
+            gobo = prism = gfix = 0
         zs, ipt = int(cfg.get("spread_zoom", 128)), int(cfg.get("iris_point", 235))
+        beam = str(cfg.get("style", "cloud")) == "beam"
+        if beam:
+            zs, ipt = int(cfg.get("beam_zoom", 0)), 0      # нечего прятать: ирис не закрываем, луч сужается зумом
         def opt(st):
             r = st["raw"]
             return {"zoom": int(r[2]), "iris": int(r[3]), "focus": int(r[4])} if len(r) >= 5 else {"zoom": 128, "iris": 0, "focus": 128}
@@ -1522,7 +1527,8 @@ def glide_scene(show, t, master, cur=None):
                 lvl = st["lvl"]
                 if x < 0.4:                                              # раскрытие после сведения
                     p = scurve(x / 0.4)
-                    o["iris"] = round(ipt + (o["iris"] - ipt) * p)
+                    if not beam:
+                        o["iris"] = round(ipt + (o["iris"] - ipt) * p)
                     lvl = lt + (b_lvl - lt) * p
                 elif x < 0.4 + b_dur:
                     lvl = b_lvl
@@ -1551,7 +1557,7 @@ def glide_scene(show, t, master, cur=None):
                     if st.get("narr") and cur and cur.get("dimmer") is not None:
                         l0 = float(cur["dimmer"])                      # с Оповідача — с того уровня, что сейчас
                     d.update(dimmer=l0 + (lt * master - l0) * p, gobo=0, prism=0,
-                             iris=round(oa.get("iris", 0) + (ipt - oa.get("iris", 0)) * p),
+                             iris=oa.get("iris", 0) if beam else round(oa.get("iris", 0) + (ipt - oa.get("iris", 0)) * p),
                              zoom=oa.get("zoom", 128), focus=oa.get("focus", 128))
                     return d
                 lvl = lt
@@ -1563,11 +1569,14 @@ def glide_scene(show, t, master, cur=None):
                 if nxt is None or x < D - cv:                            # облако: ирис открыт, зум — разлёт
                     p = scurve((x - sc) / 0.5)
                     d.update(iris=round(ipt * (1 - p)), zoom=round(oa.get("zoom", 128) + (zs - oa.get("zoom", 128)) * p),
-                             focus=round(oa.get("focus", 128) + (int(cfg.get("cloud_focus", 128)) - oa.get("focus", 128)) * p))
+                             focus=round(oa.get("focus", 128) + ((ob.get("focus", 128) if str(cfg.get("style", "cloud")) == "beam"
+                                                                  else int(cfg.get("cloud_focus", 128))) - oa.get("focus", 128)) * p))
                 else:                                                    # сведение: зум к точке, ирис почти в точку
                     p = scurve((x - (D - cv)) / max(0.1, cv - 0.15))
                     d.update(iris=round(ipt * p), zoom=round(zs + (ob.get("zoom", 128) - zs) * p),
                              focus=ob.get("focus", 128))
+                if beam:                                                 # ирис плавно от точки к точке, без раскрытий
+                    d["iris"] = round(oa.get("iris", 0) + (ob.get("iris", 0) - oa.get("iris", 0)) * mv)
                 return d
         return None
     return None
@@ -2842,6 +2851,11 @@ class Runner:
             n = slots.index(v) + 1 if v in slots else "?"
             self.say(f"kgobo: K200 на K_NARR, вращающееся гобо {v} (№{n} из {len(slots)}, {saved}); "
                      f"kgobo — следующее, kgobo {v + 5} — точнее, kgobo prism — призма, kgobo off — выкл")
+        elif low.startswith("glide ") and low[6:].strip().isdigit():
+            v = max(0, min(100, int(low[6:].strip())))
+            sh.map.setdefault("glide", {})["level_travel"] = v / 100
+            _save_local("glide", {"level_travel": v / 100})
+            self.say(f"glide: яркость луча в переезде «окон» {v} % (сохранено)")
         elif low in ("glide", "glide on", "glide off"):
             # 26.12: переезд луча K200 по «окнам» облаком кружков (rig_map glide) — вкл/выкл на месте
             on = (low == "glide on") or (low == "glide" and not sh.glides)
