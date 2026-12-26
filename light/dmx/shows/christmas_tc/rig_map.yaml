@@ -319,8 +319,9 @@ welcome:
     # mode hall — через точки P_* из positions.yaml (spot); speed — град/с по пути; wobble — восьмёрка поверх
     # 23.12 (Michael): не звезда, а «мелкие кружочки по кругу», вращаются. Какой слот колеса — кружочки, не проверено:
     # на месте «welcome gobo» листает слоты (gobo_slots), «welcome rot N» — скорость вращения (0 — стоп; 90/200 — в разные стороны)
-    k200: {mode: hall, level: 0.85, speed: 30, wobble: 4, gobo: 30, gobo_rotation: 90, gobo_slots: [30, 60, 90, 120, 150, 175, 195],
-           prism: 0, iris: 0, zoom: 128, focus: 128,
+    # 26.12: кружочки = гобо 60 при фокусе 60 (Michael нашёл на месте); вращение — как в переезде «окон»
+    k200: {mode: hall, level: 0.85, speed: 30, wobble: 4, gobo: 60, gobo_rotation: 200, gobo_slots: [30, 60, 90, 120, 150, 175, 195],
+           prism: 0, iris: 0, zoom: 128, focus: 60,
            wheel_cycle: [0, 30, 60, 90, 120], wheel_step: 5}
     # mode mirror — точек в зале у Mini Spot нет: home + 180° по pan, качается ±pan_amp, tilt ± tilt_amp
     spot: {mode: mirror, level: 0.85, period: 9, pan_amp: 35, tilt: 64, tilt_amp: 12, gobo: 16, color_wheel: 0, wobble: 2}
@@ -344,11 +345,11 @@ glide:
   enabled: true
   level_travel: 0.60        # Michael 26.12: в дороге 60 % (не 30)
   breath: {level: 0.85, dur: 1.0}
-  gobo: 30                  # вращающееся гобо «кружочки» (как во встрече) — ПРОВЕРИТЬ на приборе
-  gobo_rotation: 90         # медленное вращение гобо
+  gobo: 60                  # 26.12 (Michael на месте, kgobo): «много мелких кружков по окружности» — вращающееся гобо 60
+  gobo_rotation: 200        # вращение гобо (90 не крутило) — подобрать на месте: kgobo rot
   prism: 0                  # 26.12 (Michael): призма даёт 4 копии — «не то», выкл (210 — медленно по часовой)
   spread_zoom: 128          # зум в дороге — как во встрече (в k200_demo 0 = узкий, 255 = широкий; 0 давал «не то»)
-  cloud_focus: 128          # фокус в дороге — как во встрече
+  cloud_focus: 60           # 26.12 (Michael на месте, kgobo focus): кружки чёткие при фокусе 60
   iris_point: 235           # ирис «почти точка» — в нём прячется рывок гобо/призмы
   scatter: 0.35             # с: на месте сжаться в точку и вставить гобо/призму
   converge: 1.2             # с до прихода: сведение (в коротких паузах — меньше)
